@@ -1,0 +1,321 @@
+/* Styles for admin/dashboard.html and the provider dashboards: welcome banner, period filter row and the revenue line chart.
+   Chart marks follow the data-viz specs: 2px line, ~10% area wash, 12px end dot with a 2px surface ring,
+   solid hairline grid, values in text colours (never the series colour). */
+
+.dash-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.4rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.4rem);
+  border-radius: var(--radius-2xl);
+  background: var(--grad-admin-banner);
+  color: var(--color-text);
+  border: 1px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.dash-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--adm-accent-light) 35%, transparent) 0, transparent 45%),
+    radial-gradient(circle at 5% 115%, color-mix(in srgb, var(--adm-sky) 30%, transparent) 0, transparent 45%),
+    var(--pattern-paw-dark);
+}
+
+.dh-copy > * {
+  animation: mp-fade-up .8s var(--ease-out) both;
+}
+
+.dh-copy > :nth-child(2) { animation-delay: .08s; }
+.dh-copy > :nth-child(3) { animation-delay: .16s; }
+.dh-copy > :nth-child(4) { animation-delay: .24s; }
+
+.dh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .38rem .9rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--adm-accent-ink);
+  box-shadow: var(--shadow-xs);
+  font-size: .8rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.dash-hero h1 {
+  color: var(--color-ink);
+  font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.6rem);
+  margin: .9rem 0 .45rem;
+}
+
+.dash-hero p {
+  color: var(--color-text);
+  font-size: 1.05rem;
+  margin-bottom: 1.4rem;
+}
+
+.dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.wave {
+  display: inline-block;
+  transform-origin: 70% 75%;
+  animation: mp-wiggle 1.4s ease-in-out .9s 2;
+}
+
+.dh-media {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 360px);
+  aspect-ratio: 4 / 3;
+  animation: mp-pop-in .9s var(--ease-spring) .15s both;
+}
+
+.dh-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 26px;
+  border: 6px solid var(--color-surface);
+  rotate: 2.5deg;
+  box-shadow: var(--shadow-xl);
+}
+
+.dh-media .float-badge {
+  left: -16%;
+  bottom: 9%;
+}
+
+/* ---------- Revenue line chart ---------- */
+
+.lc {
+  position: relative;
+  padding-left: 2.6rem;
+  border-radius: 12px;
+  outline-offset: 6px;
+}
+
+.lc-plot {
+  position: relative;
+  height: 240px;
+  cursor: crosshair;
+}
+
+.lc-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lc-grid line {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-line {
+  fill: none;
+  stroke: var(--viz-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-area {
+  fill: var(--viz-1);
+  opacity: .1;
+}
+
+.js-motion .lc:not(.is-drawn) .lc-series {
+  clip-path: inset(0 100% 0 0);
+}
+
+.js-motion .lc.is-drawn .lc-series {
+  animation: lc-reveal 1.5s var(--ease-out) both;
+}
+
+@keyframes lc-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.lc-y {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.3rem;
+  height: 240px;
+}
+
+.lc-y span {
+  position: absolute;
+  right: .45rem;
+  translate: 0 -50%;
+  font-size: .75rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-x {
+  position: relative;
+  height: 1.6rem;
+  margin-top: .55rem;
+}
+
+.lc-x span {
+  position: absolute;
+  translate: -50% 0;
+  font-size: .78rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-muted);
+}
+
+.lc-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--viz-1);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  pointer-events: none;
+}
+
+.lc-end::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  --ring-color: color-mix(in srgb, var(--viz-1) 45%, transparent);
+  animation: mp-ring 2.4s var(--ease-out) 1.6s infinite;
+}
+
+.lc-endlabel {
+  position: absolute;
+  translate: -70% calc(-100% - 12px);
+  padding: .2rem .55rem;
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  color: var(--color-ink);
+  font-size: .85rem;
+  font-weight: var(--fw-extrabold);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.js-motion .lc:not(.is-drawn) .lc-end,
+.js-motion .lc:not(.is-drawn) .lc-endlabel {
+  opacity: 0;
+}
+
+.js-motion .lc.is-drawn .lc-end,
+.js-motion .lc.is-drawn .lc-endlabel {
+  animation: mp-fade-in .5s var(--ease-out) 1.3s both;
+}
+
+.lc-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  translate: -.5px 0;
+  background: var(--color-field-border);
+  pointer-events: none;
+}
+
+.lc-tip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  translate: -50% calc(-100% - 14px);
+  padding: .45rem .7rem;
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: .82rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+.lc-tip::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-sky-300);
+}
+
+.lc-tip b {
+  font-weight: var(--fw-extrabold);
+}
+
+.lc-tip span {
+  color: var(--color-on-dark-72);
+}
+
+.lc-cross[hidden],
+.lc-tip[hidden],
+.lc-dot[hidden] {
+  display: none;
+}
+
+.lc-table {
+  margin-top: .6rem;
+}
+
+.lc-table summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .86rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.lc-table table {
+  margin-top: .6rem;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767.98px) {
+  .dash-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .dh-media {
+    justify-self: start;
+    width: min(100%, 300px);
+  }
+
+  .dh-media .float-badge {
+    left: auto;
+    right: -6%;
+  }
+
+  .lc-plot,
+  .lc-y {
+    height: 200px;
+  }
+}

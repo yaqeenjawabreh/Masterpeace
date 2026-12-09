@@ -1,0 +1,140 @@
+@model List<Booking>
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Appointments";
+    ViewData["ProviderNav"] = "Appointments";
+
+    var provider = ViewBag.Provider as Provider;
+    var customers = ViewBag.Customers as List<UserProfile>;
+    string[] cancelReasons = ViewBag.CancelReasons;
+    string? status = ViewBag.Status;
+    string? q = ViewBag.Q;
+    string[] filters = { "Confirmed", "Completed", "Cancelled" };
+    DateTime now = DateTime.Now;
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Appointments</h1><div class="text-muted small">Everything booked at @provider!.BusinessName. Customers pay online when they book.</div></div>
+    <a class="btn btn-outline-primary btn-sm px-3" asp-controller="ProviderAvailability" asp-action="Index">Set availability</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-calendar-check"></i></span></div><div class="stat-num">@ViewBag.TodayCount</div><div class="small text-muted">Today</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-calendar-event"></i></span></div><div class="stat-num">@ViewBag.UpcomingCount</div><div class="small text-muted">Upcoming</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-check2-all"></i></span></div><div class="stat-num">@ViewBag.CompletedCount</div><div class="small text-muted">Completed this month</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-red"><i class="bi bi-slash-circle"></i></span></div><div class="stat-num">@ViewBag.CancelledCount</div><div class="small text-muted">Cancelled this month</div></div></div>
+</div>
+
+<div class="admin-card mb-4">
+    <!-- the filters: links and a GET form, so they go in the URL -->
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-q="@q" class="@(string.IsNullOrEmpty(status) ? "active" : "")">All</a>
+                @foreach (var f in filters)
+                {
+                    <a asp-action="Index" asp-route-status="@f" asp-route-q="@q" class="@(status == f ? "active" : "")">@f</a>
+                }
+            </div>
+            <form method="get" asp-action="Index" class="tb-search">
+                <input type="hidden" name="status" value="@status" />
+                <i class="bi bi-search"></i>
+                <input class="form-control" type="search" name="q" value="@q" placeholder="Search customers or pets...">
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4 text-muted small">Nothing found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Customer</th><th>Visit</th><th>Date</th><th>Invoice</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                        DateTime startsAt = b.BookingDate.ToDateTime(b.StartTime);
+
+                        string pill = "pill-green";
+                        if (b.Status == "Completed") { pill = "pill-gray"; }
+                        if (b.Status == "Cancelled") { pill = "pill-red"; }
+
+                        <tr>
+                            <td><div class="ent"><span class="avatar-i tone-1">@(c?.Initials ?? "?")</span><div><div class="nm">@(c?.FullName ?? "Customer")</div><div class="sb">@b.Pet.Owner?.Email</div></div></div></td>
+                            <td><div class="nm">@b.Pet.Name (@b.Pet.PetType)</div><div class="sb">@b.VisitText</div></td>
+                            <td class="text-nowrap">@(b.BookingDate == DateOnly.FromDateTime(now) ? "Today" : b.BookingDate.ToString("MMM d")) · @b.StartTime.ToString("h:mm tt")</td>
+                            <td class="text-nowrap">
+                                @if (b.Status == "Cancelled")
+                                {
+                                    <span class="text-muted">Refunded</span>
+                                }
+                                else
+                                {
+                                    <div class="nm">@b.TotalPrice.ToString("0.00") JD</div>
+                                    <div class="sb">@b.Commission.ToString("0.00") JD commission</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="pill @pill">@b.Status</span>
+                                @if (b.CancelledBy != null)
+                                {
+                                    <div class="sb">by @(b.CancelledBy == "Admin" ? "mypet" : b.CancelledBy.ToLower())</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (b.Status == "Confirmed" && startsAt <= now)
+                                {
+                                    <!-- the time has come: the provider marks the visit as done (with confirm() first) -->
+                                    <form asp-action="Complete" asp-route-id="@b.BookingId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Mark @b.Pet.Name\'s visit as completed? mypet pays you @b.Payout.ToString("0.00") JD.');">
+                                        <button class="btn btn-primary btn-sm" type="submit">Complete</button>
+                                    </form>
+                                }
+                                else if (b.Status == "Confirmed")
+                                {
+                                    <!-- not started yet: it can still be cancelled (the modal asks for the reason) -->
+                                    <button class="act-btn" type="button" data-bs-toggle="modal" data-bs-target="#cancel-@b.BookingId" aria-label="Cancel booking" title="Cancel booking"><i class="bi bi-x-lg text-danger"></i></button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- one small Bootstrap modal per booking that can be cancelled -->
+@foreach (var b in Model)
+{
+    if (b.Status == "Confirmed" && b.BookingDate.ToDateTime(b.StartTime) > now)
+    {
+        <div class="modal fade" id="cancel-@b.BookingId" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content" style="border-radius:1rem">
+                    <form asp-action="Cancel" asp-route-id="@b.BookingId" method="post">
+                        <div class="modal-body p-4">
+                            <h2 class="h6 mb-1">Cancel this booking?</h2>
+                            <p class="small text-muted mb-3">@b.Pet.Name · @b.BookingDate.ToString("MMM d") · @b.StartTime.ToString("h:mm tt"). The customer gets @b.TotalPrice.ToString("0.00") JD back.</p>
+                            <label class="form-label" for="reason-@b.BookingId">Reason (sent to the customer)</label>
+                            <select class="form-select mb-3" id="reason-@b.BookingId" name="reason">
+                                @foreach (var r in cancelReasons)
+                                {
+                                    <option>@r</option>
+                                }
+                            </select>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary flex-fill" type="button" data-bs-dismiss="modal">Keep</button>
+                                <button class="btn btn-danger flex-fill" type="submit">Cancel booking</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}

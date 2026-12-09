@@ -1,0 +1,20 @@
+@model ArticleViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "New article";
+    ViewData["AdminNav"] = "Blog";
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to the blog</a>
+<h1 class="h3 mb-4">New article</h1>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" style="max-width:960px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+    <partial name="_ArticleFields" model="Model" />
+    <button class="btn btn-primary px-4" type="submit">Save article</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

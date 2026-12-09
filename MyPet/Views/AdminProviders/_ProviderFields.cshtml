@@ -1,0 +1,36 @@
+@model AdminProviderViewModel
+@* The basics of a provider: the same in Create and Edit. *@
+@{
+    var governorates = ViewBag.Governorates as List<Governorate>;
+}
+
+<div class="mb-3">
+    <label asp-for="BusinessName" class="form-label"></label>
+    <input asp-for="BusinessName" class="form-control" placeholder="e.g. Gold Veterinary Clinic, or the trainer's full name" />
+    <span asp-validation-for="BusinessName" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-7">
+        <label asp-for="AreaId" class="form-label"></label>
+        <!-- one list: each governorate is an <optgroup> with its areas inside, so no second list is needed -->
+        <select asp-for="AreaId" class="form-select">
+            <option value="">Choose...</option>
+            @foreach (var g in governorates!)
+            {
+                <optgroup label="@g.Name">
+                    @foreach (var a in g.Areas.OrderBy(x => x.Name))
+                    {
+                        <option value="@a.AreaId">@a.Name, @g.Name</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <span asp-validation-for="AreaId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control" placeholder="0791234567" />
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+</div>

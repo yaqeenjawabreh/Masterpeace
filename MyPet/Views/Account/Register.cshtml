@@ -1,0 +1,55 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Sign up";
+    Layout = "_AuthLayout";
+    ViewData["AuthImage"] = "auth-signup.jpg";
+    ViewData["AuthTitle"] = "Join thousands of happy pet owners";
+    ViewData["AuthText"] = "Manage everything your pet needs in one place, from vet visits and day care to walks and treats.";
+}
+
+<h3 class="mb-1">Create your account</h3>
+<p class="text-muted small mb-4">Sign up to book, shop and care for your pet</p>
+
+<form asp-action="Register" method="post">
+    <!-- e.g. "Email '...' is already taken." from Identity -->
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-person"></i><input asp-for="FullName" class="form-control" placeholder="e.g. Sara Jawabreh" /></div>
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-envelope"></i><input asp-for="Email" class="form-control" placeholder="you@example.com" /></div>
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Phone" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-telephone"></i><input asp-for="Phone" class="form-control" placeholder="07X XXX XXXX" /></div>
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-lock"></i><input asp-for="Password" class="form-control" placeholder="At least 8 characters, with a number" /></div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-lock-fill"></i><input asp-for="ConfirmPassword" class="form-control" placeholder="Repeat your password" /></div>
+        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check mb-4">
+        <input asp-for="AgreeTerms" class="form-check-input" />
+        <label asp-for="AgreeTerms" class="form-check-label small">I agree to the Terms &amp; Privacy Policy</label>
+        <div><span asp-validation-for="AgreeTerms" class="text-danger small"></span></div>
+    </div>
+
+    <button class="btn btn-primary w-100 py-2" type="submit">Sign Up</button>
+    <div class="text-center small mt-3">Already have an account? <a class="fw-semibold" asp-action="Login">Log in</a></div>
+</form>

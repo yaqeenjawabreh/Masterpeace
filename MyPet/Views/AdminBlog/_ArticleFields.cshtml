@@ -1,0 +1,53 @@
+@model ArticleViewModel
+@* The article fields: the same in Create and Edit. *@
+@{
+    string[] categories = ViewBag.Categories;
+}
+
+<div class="admin-card mb-4">
+    <div class="ac-body">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <div class="form-text">The web address is made from the title.</div>
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" class="form-select">
+                    <option value="Draft">Draft (hidden)</option>
+                    <option value="Published">Published</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Category" class="form-label"></label>
+                <select asp-for="Category" class="form-select">
+                    <option value="">Choose...</option>
+                    @foreach (var c in categories) { <option value="@c">@c</option> }
+                </select>
+                <span asp-validation-for="Category" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AuthorName" class="form-label"></label>
+                <input asp-for="AuthorName" class="form-control" />
+                <span asp-validation-for="AuthorName" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                @{ ViewData["PhotoLabel"] = "Cover photo"; }
+                <partial name="_PhotoField" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Summary" class="form-label"></label>
+                <input asp-for="Summary" class="form-control" placeholder="One line shown on the blog list" />
+                <span asp-validation-for="Summary" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Content" class="form-label"></label>
+                <textarea asp-for="Content" class="form-control" rows="14"></textarea>
+                <div class="form-text">One paragraph per line. Start a line with "## " to make it a sub-heading.</div>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+</div>

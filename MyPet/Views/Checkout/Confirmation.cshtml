@@ -1,0 +1,53 @@
+@model Order
+@{
+    ViewData["Title"] = "Order placed";
+    ViewData["Nav"] = "Shop";
+}
+
+<div class="container py-5 text-center" style="max-width:640px">
+    <div class="checkout-steps mb-3"><span class="on">1. Cart</span> &rarr; <span class="on">2. Checkout</span> &rarr; <span class="on">3. Confirmation</span></div>
+    <div class="confirm-circle my-3"><i class="bi bi-check-lg"></i></div>
+    <h1 class="h3">Order placed successfully!</h1>
+    <p class="text-muted">Thanks @Model.CustomerName, your order has been confirmed and is being prepared.</p>
+
+    <div class="summary-box d-flex flex-wrap gap-3 justify-content-around text-center my-4">
+        <div><div class="small text-muted">Order number</div><div class="fw-semibold">#@Model.OrderId</div></div>
+        <div><div class="small text-muted">Total</div><div class="fw-semibold price">@((Model.Total ?? 0).ToString("0.##")) JD</div></div>
+        <div>
+            <div class="small text-muted">Payment</div>
+            <div class="fw-semibold">
+                @if (Model.PaymentMethod == "Card")
+                {
+                    <span>Card ending @Model.CardLast4</span>
+                }
+                else
+                {
+                    <span>Cash on delivery</span>
+                }
+            </div>
+        </div>
+        <div><div class="small text-muted">Estimated delivery</div><div class="fw-semibold">2-3 days</div></div>
+    </div>
+
+    <!-- what was ordered, with the totals the database worked out (trigger) -->
+    <div class="summary-box text-start mb-4">
+        @foreach (var item in Model.OrderItems)
+        {
+            <div class="row-line">
+                <span>@item.Product.Name x@(item.Quantity) @(item.OptionText != null ? "(" + item.OptionText + ")" : "")</span>
+                <strong>@((item.LineTotal ?? 0).ToString("0.##")) JD</strong>
+            </div>
+        }
+        <hr>
+        <div class="row-line"><span>Subtotal</span><strong>@Model.Subtotal.ToString("0.##") JD</strong></div>
+        @if (Model.Discount > 0)
+        {
+            <div class="row-line"><span>Discount (@Model.PromoCode)</span><strong>-@Model.Discount.ToString("0.##") JD</strong></div>
+        }
+        <div class="row-line"><span>Shipping</span><strong>@Model.ShippingFee.ToString("0.##") JD</strong></div>
+        <div class="total"><span>Total</span><span class="price">@((Model.Total ?? 0).ToString("0.##")) JD</span></div>
+    </div>
+
+    <a class="btn btn-primary" asp-controller="MyOrders" asp-action="Index">Track Order</a>
+    <a class="btn btn-outline-secondary ms-2" asp-controller="Products" asp-action="Index">Continue Shopping</a>
+</div>

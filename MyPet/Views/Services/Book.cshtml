@@ -1,0 +1,280 @@
+@model BookingViewModel
+@{
+    var provider = ViewBag.Provider as Provider;
+    var pets = ViewBag.Pets as List<Pet>;
+    var week = ViewBag.Week as List<ProviderHour>;
+    var times = ViewBag.Times as List<TimeOnly>;
+    var notFree = ViewBag.NotFree as List<TimeOnly>;
+    string? closed = ViewBag.Closed;
+    string type = provider!.ProviderType;
+
+    ViewData["Title"] = "Book " + provider.BusinessName;
+    ViewData["Nav"] = type;
+    ViewData["BodyClass"] = "svc-" + provider.ColourClass.Replace("c-", "");     // c-clinic -> svc-clinic (the colour of the page)
+
+    // the words that change with the service
+    string formTitle = "Book an appointment";
+    string timeLabel = "Available times";
+    string notesLabel = "Notes (optional)";
+    string notesHint = "";
+    if (type == "DayCare") { formTitle = "Book a day"; timeLabel = "Drop-off time"; notesLabel = "Special notes"; notesHint = "Any allergies or notes..."; }
+    if (type == "Trainer") { formTitle = "Book a session"; notesLabel = "Training goals"; notesHint = "e.g. Leash walking and recall"; }
+    if (type == "Walker") { formTitle = "Book a walk"; }
+
+    // the days of the week in order, to show the opening hours
+    string[] days = { "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri" };
+}
+
+<div class="container py-4" style="max-width:1050px">
+    <a asp-action="Index" asp-route-type="@type" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to the list</a>
+
+    <!-- the provider -->
+    <div class="mp-card booking-head p-3 mb-3 d-flex align-items-center gap-3">
+        <span class="mp-thumb @provider.ColourClass" style="width:64px;height:64px;font-size:1.7rem;position:relative;overflow:hidden"><i class="bi @provider.Icon"></i>@if (provider.ImageId != null) { <img class="ph-img" src="@Url.Action("Show", "Images", new { id = provider.ImageId })" alt=""> }</span>
+        <div>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <h1 class="h5 mb-0">@provider.BusinessName</h1>
+                <span class="pill pill-blue">@(provider.Specialty ?? provider.ServiceName)</span>
+            </div>
+            <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>@provider.Area.Name, @provider.Area.Governorate.Name</div>
+            <div class="small"><span class="stars d-inline"><partial name="_Stars" model="provider.AvgRating" /></span> <strong>@provider.AvgRating.ToString("0.0")</strong> <span class="text-muted">(@provider.ReviewCount reviews)</span></div>
+        </div>
+    </div>
+
+    <!-- the provider id is in the URL (asp-route-id), not in a field -->
+    <form asp-action="Book" asp-route-id="@provider.ProviderId" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="mp-card p-4">
+                    <h2 class="h6 mb-3">@formTitle</h2>
+
+                    <!-- 1) the date: changing it reloads the page with that day's times (GET /Services/Book/1?date=...) -->
+                    <div class="mb-3">
+                        <label asp-for="BookingDate" class="form-label"></label>
+                        <input asp-for="BookingDate" class="form-control" style="max-width:260px" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               onchange="location.href = '@Url.Action("Book", new { id = provider.ProviderId })?date=' + this.value;" />
+                        <span asp-validation-for="BookingDate" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 2) the times of that day: the greyed ones are booked already or too soon -->
+                    <div class="mb-3">
+                        <label class="form-label">@timeLabel</label>
+                        @if (closed != null)
+                        {
+                            <div class="small text-danger"><i class="bi bi-calendar-x me-1"></i>@closed</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var t in times!)
+                                {
+                                    if (notFree!.Contains(t))
+                                    {
+                                        <span class="slot-btn taken" title="Not free">@t.ToString("h:mm tt")</span>
+                                    }
+                                    else
+                                    {
+                                        <input type="radio" class="btn-check" asp-for="StartTime" value="@t.ToString("HH:mm")" id="time-@t.ToString("HHmm")" />
+                                        <label class="slot-btn" for="time-@t.ToString("HHmm")">@t.ToString("h:mm tt")</label>
+                                    }
+                                }
+                            </div>
+                            @if (times!.Count == notFree!.Count)
+                            {
+                                <div class="text-muted mt-1 text-xs">No free times left on this day. Please choose another day.</div>
+                            }
+                        }
+                        <span asp-validation-for="StartTime" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 3) the pet: only the customer's own pets -->
+                    <div class="mb-3">
+                        <label class="form-label">Choose your pet</label>
+                        @if (pets!.Count == 0)
+                        {
+                            <div class="small text-muted">
+                                @(type == "Walker" ? "Walks are for dogs only, and you have no dog in My pets yet." : "You have no pets yet.")
+                                <a asp-controller="MyPets" asp-action="Create">Add a pet</a>
+                            </div>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var pet in pets)
+                            {
+                                <input type="radio" class="btn-check" asp-for="PetId" value="@pet.PetId" id="pet-@pet.PetId" />
+                                <label class="pet-choice" for="pet-@pet.PetId"><i class="bi @pet.Icon me-1"></i>@pet.Name</label>
+                            }
+                        </div>
+                        @if (type == "Walker")
+                        {
+                            <div class="text-muted mt-1 text-xs">Walks are for dogs only</div>
+                        }
+                        @if (type == "Trainer")
+                        {
+                            <div class="text-muted mt-1 text-xs">Each session lasts 60 minutes</div>
+                        }
+                        <span asp-validation-for="PetId" class="text-danger small"></span>
+                    </div>
+
+                    <!-- 4) the fields of this service only -->
+                    @if (type == "Clinic")
+                    {
+                        <div class="mb-3">
+                            <label asp-for="Reason" class="form-label"></label>
+                            <select asp-for="Reason" class="form-select">
+                                <option value="">Choose...</option>
+                                <option>Routine checkup</option>
+                                <option>Vaccination</option>
+                                <option>Illness or injury</option>
+                                <option>Dental care</option>
+                                <option>Other</option>
+                            </select>
+                            <span asp-validation-for="Reason" class="text-danger small"></span>
+                        </div>
+                    }
+                    else if (type == "DayCare")
+                    {
+                        <div class="mb-3">
+                            <label asp-for="Hours" class="form-label"></label>
+                            <select asp-for="Hours" class="form-select">
+                                <option value="">Choose...</option>
+                                @for (int h = 1; h <= 10; h++)
+                                {
+                                    <option value="@h">@h @(h == 1 ? "hour" : "hours")</option>
+                                }
+                            </select>
+                            <div class="text-muted mt-1 text-xs">Pick-up is by closing time.</div>
+                            <span asp-validation-for="Hours" class="text-danger small"></span>
+                        </div>
+                    }
+                    else if (type == "Trainer")
+                    {
+                        <div class="mb-3">
+                            <label asp-for="SessionType" class="form-label"></label>
+                            <select asp-for="SessionType" class="form-select">
+                                <option value="">Choose...</option>
+                                <option value="Private session">Private session - 60 min</option>
+                                <option value="Group session">Group session - 60 min</option>
+                            </select>
+                            <span asp-validation-for="SessionType" class="text-danger small"></span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label asp-for="DurationMinutes" class="form-label"></label>
+                            <select asp-for="DurationMinutes" class="form-select">
+                                <option value="">Choose...</option>
+                                <option value="30">30 minutes</option>
+                                <option value="60">60 minutes</option>
+                            </select>
+                            <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="PickupAddress" class="form-label"></label>
+                            <input asp-for="PickupAddress" class="form-control" placeholder="Building, street, area" />
+                            <span asp-validation-for="PickupAddress" class="text-danger small"></span>
+                        </div>
+                    }
+
+                    <div class="mb-1">
+                        <label asp-for="Notes" class="form-label">@notesLabel</label>
+                        <input asp-for="Notes" class="form-control" placeholder="@notesHint" />
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- the payment: checked on the server; only the last 4 digits of the card are saved -->
+                <div class="mp-card p-4 mt-3">
+                    <h2 class="h6 mb-1">Payment</h2>
+                    <p class="text-muted small mb-3">Bookings are paid online by card. The price is final, so there is nothing to pay at the visit.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CardNumber" class="form-label"></label>
+                            <input asp-for="CardNumber" class="form-control" autocomplete="cc-number" inputmode="numeric" placeholder="1234 5678 9012 3456" />
+                            <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label asp-for="Expiry" class="form-label"></label>
+                            <input asp-for="Expiry" class="form-control" autocomplete="cc-exp" placeholder="MM/YY" />
+                            <span asp-validation-for="Expiry" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label asp-for="Cvv" class="form-label"></label>
+                            <input asp-for="Cvv" class="form-control" autocomplete="cc-csc" inputmode="numeric" placeholder="123" />
+                            <span asp-validation-for="Cvv" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <p class="text-muted text-xs mt-3 mb-0"><i class="bi bi-shield-lock me-1"></i>You pay mypet now. If the booking is cancelled, the money goes back to your card.</p>
+                </div>
+            </div>
+
+            <!-- the summary -->
+            <div class="col-lg-4">
+                <div class="summary-box is-card">
+                    <h2 class="h6 mb-3">Booking summary</h2>
+                    <div class="row-line"><span>@provider.ServiceName</span><strong>@provider.BusinessName</strong></div>
+                    <div class="row-line"><span>Price</span><strong>@provider.PriceText</strong></div>
+                    <div class="row-line"><span>Date</span><strong>@Model.BookingDate?.ToString("ddd, MMM d")</strong></div>
+                    <div class="total">
+                        <span>Total</span>
+                        @if (type == "DayCare" || type == "Walker")
+                        {
+                            <span class="price"><span id="total">-</span> JD</span>
+                        }
+                        else
+                        {
+                            <span class="price">@provider.Price!.Value.ToString("0.##") JD</span>
+                        }
+                    </div>
+                    <button class="btn btn-primary w-100 mt-3" type="submit">Pay and confirm booking</button>
+                </div>
+
+                <div class="mp-card p-3 mt-3">
+                    <div class="fw-semibold small mb-2"><i class="bi bi-clock me-1"></i>Opening hours</div>
+                    @foreach (var d in days)
+                    {
+                        var h = week!.FirstOrDefault(x => x.DayCode == d);
+                        <div class="d-flex justify-content-between text-xs py-1">
+                            <span>@d</span>
+                            @if (h == null || !h.IsOpen)
+                            {
+                                <span class="text-muted">Closed</span>
+                            }
+                            else
+                            {
+                                <span>@h.OpenTime.ToString("h:mm tt") - @h.CloseTime.ToString("h:mm tt")</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    @if (type == "DayCare" || type == "Walker")
+    {
+        <script>
+            // Show the total while the customer chooses: price x hours (day care), or price x (minutes / 30) (walk).
+            // It is only for the eyes: the controller works the price out again before saving.
+            var price = @provider.Price!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var choice = document.getElementById('@(type == "DayCare" ? "Hours" : "DurationMinutes")');
+
+            function showTotal() {
+                var n = Number(choice.value);
+                if ('@type' == 'Walker') {
+                    n = n / 30;
+                }
+                document.getElementById('total').textContent = n > 0 ? (price * n) : '-';
+            }
+
+            choice.addEventListener('change', showTotal);
+            showTotal();
+        </script>
+    }
+}

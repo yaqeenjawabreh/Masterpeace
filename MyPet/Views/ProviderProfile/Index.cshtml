@@ -1,0 +1,93 @@
+@model ProviderProfileViewModel
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Profile";
+    ViewData["ProviderNav"] = "Profile";
+    var provider = ViewBag.Provider as Provider;
+    string type = provider!.ProviderType;
+
+    // what the price means for each type
+    string priceLabel = "Consultation fee (JD)";
+    if (type == "DayCare") { priceLabel = "Price per hour (JD)"; }
+    if (type == "Trainer") { priceLabel = "Price per session (JD)"; }
+    if (type == "Walker") { priceLabel = "Price per 30 minutes (JD)"; }
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Profile</h1>
+    <div class="text-muted small">What pet owners see about you on the @(type == "Shelter" ? "adoption" : provider.ServiceName.ToLower()) pages.</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form asp-action="Index" method="post" enctype="multipart/form-data" class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">@(type == "Shelter" ? "Shelter" : provider.ServiceName) details</div>
+
+                @if (type != "Shelter")
+                {
+                    <div class="mb-3" style="max-width:260px">
+                        <label asp-for="Price" class="form-label">@priceLabel</label>
+                        <input asp-for="Price" class="form-control" step="0.5" min="1" max="500" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+                }
+
+                @if (type == "Trainer")
+                {
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-8">
+                            <label asp-for="Specialty" class="form-label"></label>
+                            <input asp-for="Specialty" class="form-control" placeholder="e.g. Obedience training" />
+                            <span asp-validation-for="Specialty" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="YearsExperience" class="form-label"></label>
+                            <input asp-for="YearsExperience" class="form-control" min="0" max="60" />
+                            <span asp-validation-for="YearsExperience" class="text-danger small"></span>
+                        </div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    @{ ViewData["PhotoLabel"] = "Profile photo"; }
+                    <partial name="_PhotoField" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="About" class="form-label">@(type == "Trainer" ? "Bio" : type == "Shelter" ? "About the shelter" : "Description")</label>
+                    <textarea asp-for="About" class="form-control" rows="5" placeholder="Tell pet owners about you, your team and your services..."></textarea>
+                    <span asp-validation-for="About" class="text-danger small"></span>
+                </div>
+
+                <button class="btn btn-primary px-4" type="submit">Save profile</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- the basics: shown, but only the mypet admin changes them -->
+        <div class="admin-card mb-3">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Account</div>
+                <div class="kv"><span>Name</span><strong class="fw-medium text-end">@provider.BusinessName</strong></div>
+                <div class="kv"><span>Area</span><strong class="fw-medium text-end">@provider.Area.Name, @provider.Area.Governorate.Name</strong></div>
+                <div class="kv"><span>Phone</span><strong class="fw-medium text-end">@provider.Phone</strong></div>
+                <div class="kv"><span>Login email</span><strong class="fw-medium text-end">@User.Identity?.Name</strong></div>
+                <div class="kv"><span>Rating</span><strong class="fw-medium text-end"><i class="bi bi-star-fill text-warning"></i> @provider.AvgRating.ToString("0.0") (@provider.ReviewCount)</strong></div>
+                <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>To change these, contact the mypet team.</div>
+            </div>
+        </div>
+        <div class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-2">Password</div>
+                <div class="small text-muted mb-3">Choose a password only you know.</div>
+                <a class="btn btn-outline-primary w-100" asp-controller="Account" asp-action="ChangePassword">Change password</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,80 @@
+@model Booking
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Booking #" + Model.BookingId;
+    ViewData["AdminNav"] = "Bookings";
+    UserProfile? customer = ViewBag.Customer;
+    string[] cancelReasons = ViewBag.CancelReasons;
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to bookings</a>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Booking #@Model.BookingId</h1>
+        <div class="text-muted small">Made on @Model.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt")</div>
+    </div>
+    <span class="pill @(Model.Status == "Confirmed" ? "pill-green" : Model.Status == "Completed" ? "pill-gray" : "pill-red") fs-6">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="admin-card mb-4">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Booking information</div>
+                <div class="kv"><span>Service</span><strong class="fw-medium">@Model.Provider.ServiceName · @Model.Provider.BusinessName</strong></div>
+                <div class="kv"><span>Pet</span><strong class="fw-medium">@Model.Pet.Name (@Model.Pet.PetType)</strong></div>
+                <div class="kv"><span>Date &amp; time</span><strong class="fw-medium">@Model.BookingDate.ToString("ddd, MMM d, yyyy") · @Model.StartTime.ToString("h:mm tt")@(Model.EndTime != null ? " - " + Model.EndTime.Value.ToString("h:mm tt") : "")</strong></div>
+                <div class="kv"><span>Visit</span><strong class="fw-medium">@Model.VisitText</strong></div>
+                @if (Model.PickupAddress != null) { <div class="kv"><span>Pickup</span><strong class="fw-medium">@Model.PickupAddress</strong></div> }
+                @if (Model.Notes != null) { <div class="kv"><span>Notes</span><strong class="fw-medium">@Model.Notes</strong></div> }
+                @if (Model.CancelReason != null) { <div class="kv"><span>Cancelled by @Model.CancelledBy?.ToLower()</span><strong class="fw-medium">@Model.CancelReason</strong></div> }
+                @if (Model.Review != null) { <div class="kv"><span>Customer's rating</span><strong class="fw-medium">@Model.Review.Rating/5 · @Model.Review.Status</strong></div> }
+            </div>
+        </div>
+
+        <!-- the history: every row was written by the trigger trg_Bookings_LogStatus -->
+        <div class="admin-card">
+            <div class="ac-head fw-semibold">Status history</div>
+            <div class="ac-body pt-0">
+                @foreach (var log in Model.BookingStatusLogs.OrderBy(l => l.ChangedAt))
+                {
+                    <div class="kv"><span>@log.ChangedAt.ToString("MMM d, yyyy h:mm tt")</span><strong class="fw-medium">@(log.OldStatus == null ? "Booked: " + log.NewStatus : log.OldStatus + " → " + log.NewStatus)</strong></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-card mb-3">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Customer</div>
+                <div class="kv"><span>Name</span><strong class="fw-medium text-end">@(customer?.FullName ?? "-")</strong></div>
+                <div class="kv"><span>Email</span><strong class="fw-medium text-end">@Model.Pet.Owner?.Email</strong></div>
+                <div class="kv"><span>Phone</span><strong class="fw-medium text-end">@Model.Pet.Owner?.PhoneNumber</strong></div>
+            </div>
+        </div>
+        <div class="admin-card mb-3">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Invoice</div>
+                <div class="kv"><span>Paid by card ending @Model.CardLast4</span><strong class="fw-medium">@Model.TotalPrice.ToString("0.00") JD</strong></div>
+                <div class="kv"><span>mypet commission (10%)</span><strong class="fw-medium">@Model.Commission.ToString("0.00") JD</strong></div>
+                <div class="kv"><span>Provider payout</span><strong class="fw-medium">@Model.Payout.ToString("0.00") JD · @Model.PayoutStatus</strong></div>
+            </div>
+        </div>
+
+        @if (Model.Status == "Confirmed")
+        {
+            <div class="admin-card">
+                <form asp-action="Cancel" asp-route-id="@Model.BookingId" method="post" class="ac-body"
+                      onsubmit="return confirm('Cancel booking #@Model.BookingId? The customer gets @Model.TotalPrice.ToString("0.00") JD back.');">
+                    <div class="fw-semibold mb-2">Admin actions</div>
+                    <label class="form-label small" for="reason">Reason (the customer and the provider see it)</label>
+                    <select class="form-select mb-3" id="reason" name="reason">
+                        @foreach (var r in cancelReasons) { <option>@r</option> }
+                    </select>
+                    <button class="btn btn-outline-danger w-100" type="submit">Cancel booking for the provider</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,88 @@
+@model List<Aireport>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Reports";
+    ViewData["AdminNav"] = "AI reports";
+    var months = ViewBag.Months as List<DateTime>;
+    string[] types = ViewBag.Types;
+    string[] typeNames = ViewBag.TypeNames;
+    var providers = ViewBag.Providers as List<Provider>;
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Reports on financial entitlements</h1>
+    <div class="text-muted small">What mypet owes each provider, kept for the accounting records. Every report is saved.</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <!-- a new report -->
+        <form asp-action="Create" method="post" class="admin-card" onsubmit="this.querySelector('button[type=submit]').disabled = true; this.querySelector('button[type=submit]').innerText = 'Writing…';">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">New report</div>
+                <label class="form-label" for="month">Month</label>
+                <select class="form-select mb-3" id="month" name="month">
+                    @foreach (var m in months!)
+                    {
+                        <option value="@m.ToString("yyyy-MM")">@m.ToString("MMMM yyyy")</option>
+                    }
+                </select>
+                <label class="form-label" for="type">Report</label>
+                <select class="form-select mb-3" id="type" name="type">
+                    @for (int i = 0; i < types.Length; i++)
+                    {
+                        <option value="@types[i]">@typeNames[i]</option>
+                    }
+                </select>
+                <label class="form-label" for="providerId">Provider <span class="text-muted">(for a provider's statement)</span></label>
+                <select class="form-select mb-3" id="providerId" name="providerId">
+                    <option value="">-</option>
+                    @foreach (var p in providers!)
+                    {
+                        <option value="@p.ProviderId">@p.BusinessName</option>
+                    }
+                </select>
+                <label class="form-label" for="notes">A note to keep with it <span class="text-muted">(optional)</span></label>
+                <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="500"></textarea>
+
+                <!-- who writes it: the figures always come from the database; the AI adds an analysis of them -->
+                <div class="form-label">Written by</div>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="writtenBy" id="byTemplate" value="Template" checked />
+                        <label class="form-check-label" for="byTemplate">Template <span class="text-muted small">(the figures only)</span></label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="writtenBy" id="byAI" value="AI" />
+                        <label class="form-check-label" for="byAI">AI <span class="text-muted small">(@ViewBag.AiModel adds an analysis, a few seconds)</span></label>
+                    </div>
+                </div>
+                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-file-earmark-text me-1"></i>Write report</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="admin-card">
+            <div class="ac-head fw-semibold">Saved reports (@Model.Count)</div>
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th>Report</th><th>Month</th><th>Written by</th><th>Saved</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            string name = typeNames[Array.IndexOf(types, r.ReportType)];
+                            <tr>
+                                <td><div class="nm">@name</div><div class="sb">@(r.Provider?.BusinessName ?? "")</div></td>
+                                <td class="text-nowrap">@r.PeriodMonth.ToString("MMMM yyyy")</td>
+                                <td><span class="pill @(r.WrittenBy == "AI" ? "pill-blue" : "pill-gray")">@(r.WrittenBy == "AI" ? "AI (" + r.Model + ")" : "Template")</span></td>
+                                <td class="text-nowrap">@r.CreatedAt.ToString("MMM d, yyyy h:mm tt")</td>
+                                <td class="text-end"><a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@r.ReportId">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

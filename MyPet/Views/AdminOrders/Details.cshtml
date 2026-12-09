@@ -1,0 +1,103 @@
+@model Order
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Order #" + Model.OrderId;
+    ViewData["AdminNav"] = "Orders";
+
+    // the 4 steps of an order, to show how far it went
+    string[] steps = { "Processing", "Shipped", "Delivered" };
+    int reached = Array.IndexOf(steps, Model.Status);       // -1 when Cancelled
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to orders</a>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Order #@Model.OrderId</h1>
+        <div class="text-muted small">@Model.OrderDate.ToString("dddd, MMM d, yyyy 'at' h:mm tt")</div>
+    </div>
+    <span class="pill @(Model.Status == "Cancelled" ? "pill-red" : Model.Status == "Delivered" ? "pill-green" : "pill-blue") fs-6">@Model.Status</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="admin-card mb-4">
+            <div class="ac-head fw-semibold">Items</div>
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model.OrderItems)
+                        {
+                            <tr>
+                                <td><div class="nm">@i.Product.Name</div><div class="sb">@i.OptionText</div></td>
+                                <td>@i.Quantity</td>
+                                <td class="text-nowrap">@i.UnitPrice.ToString("0.00") JD</td>
+                                <td class="text-end text-nowrap">@((i.LineTotal ?? 0).ToString("0.00")) JD</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="ac-body">
+                <div class="kv"><span>Subtotal</span><strong class="fw-medium">@Model.Subtotal.ToString("0.00") JD</strong></div>
+                @if (Model.Discount > 0)
+                {
+                    <div class="kv"><span>Discount (@Model.PromoCode)</span><strong class="fw-medium">- @Model.Discount.ToString("0.00") JD</strong></div>
+                }
+                <div class="kv"><span>Shipping</span><strong class="fw-medium">@(Model.ShippingFee == 0 ? "Free" : Model.ShippingFee.ToString("0.00") + " JD")</strong></div>
+                <div class="kv"><span class="fw-semibold">Total</span><strong>@((Model.Total ?? 0).ToString("0.00")) JD</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-card mb-3">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Customer &amp; shipping</div>
+                <div class="kv"><span>Name</span><strong class="fw-medium text-end">@Model.CustomerName</strong></div>
+                <div class="kv"><span>Phone</span><strong class="fw-medium text-end">@Model.Phone</strong></div>
+                <div class="kv"><span>Address</span><strong class="fw-medium text-end">@Model.Address, @Model.Governorate.Name @Model.PostalCode</strong></div>
+                <div class="kv"><span>Payment</span><strong class="fw-medium text-end">@(Model.PaymentMethod == "Card" ? "Card ending " + Model.CardLast4 : "Cash on delivery")</strong></div>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Update status</div>
+                @if (Model.Status == "Cancelled")
+                {
+                    <div class="small text-muted">This order was cancelled. Its items went back to stock.</div>
+                }
+                else
+                {
+                    <!-- the steps: the ones already done are ticked -->
+                    @for (int s = 0; s < steps.Length; s++)
+                    {
+                        <div class="small mb-1 @(s <= reached ? "fw-semibold" : "text-muted")"><i class="bi @(s <= reached ? "bi-check-circle-fill text-success" : "bi-circle") me-2"></i>@steps[s]</div>
+                    }
+
+                    <!-- the next step only (the status moves forward) -->
+                    @if (Model.Status == "Processing")
+                    {
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.OrderId" method="post" class="mt-3">
+                            <input type="hidden" name="status" value="Shipped" />
+                            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-truck me-1"></i>Mark as shipped</button>
+                        </form>
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.OrderId" method="post" class="mt-2"
+                              onsubmit="return confirm('Cancel order #@Model.OrderId? The items go back to stock.');">
+                            <input type="hidden" name="status" value="Cancelled" />
+                            <button class="btn btn-outline-danger w-100" type="submit">Cancel order</button>
+                        </form>
+                    }
+                    else if (Model.Status == "Shipped")
+                    {
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.OrderId" method="post" class="mt-3">
+                            <input type="hidden" name="status" value="Delivered" />
+                            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box2-heart me-1"></i>Mark as delivered</button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

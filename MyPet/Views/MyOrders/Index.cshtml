@@ -1,0 +1,61 @@
+@model List<Order>
+@{
+    ViewData["Title"] = "My orders";
+    ViewData["AccountNav"] = "Orders";
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">My orders</h1>
+            <div class="text-muted small mb-3">Your shop purchase history</div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="mp-card p-5 text-center text-muted">
+                    <i class="bi bi-box-seam fs-1"></i>
+                    <div class="mt-2">You have no orders yet.</div>
+                    <a class="btn btn-primary mt-3" asp-controller="Products" asp-action="Index">Start shopping</a>
+                </div>
+            }
+            else
+            {
+                <div class="mp-card p-2 table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Order</th><th>Date</th><th>Items</th><th>Payment</th><th>Total</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model)
+                            {
+                                // the colour of the status
+                                string pill = "pill-blue";
+                                if (order.Status == "Shipped") { pill = "pill-amber"; }
+                                else if (order.Status == "Delivered") { pill = "pill-green"; }
+                                else if (order.Status == "Cancelled") { pill = "pill-red"; }
+
+                                <tr>
+                                    <td class="fw-semibold">#@order.OrderId</td>
+                                    <td>@order.OrderDate.ToString("MMM d, yyyy")</td>
+                                    <td class="small">
+                                        @foreach (var item in order.OrderItems)
+                                        {
+                                            <div>@item.Product.Name x@(item.Quantity) @(item.OptionText != null ? "(" + item.OptionText + ")" : "")</div>
+                                        }
+                                    </td>
+                                    <td class="small">@(order.PaymentMethod == "Card" ? "Card ending " + order.CardLast4 : "Cash on delivery")</td>
+                                    <td class="price">@((order.Total ?? 0).ToString("0.##")) JD</td>
+                                    <td><span class="pill @pill">@order.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,61 @@
+@{
+    // the dashboard of a shelter (the controller returns View("Shelter"))
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ProviderNav"] = "Dashboard";
+
+    var provider = ViewBag.Provider as Provider;
+    var requests = ViewBag.Requests as List<AdoptionRequest>;
+    var customers = ViewBag.Customers as List<UserProfile>;
+}
+
+<section class="dash-hero">
+    <div class="dh-copy">
+        <span class="dh-eyebrow"><i class="bi bi-house-heart"></i>Shelter dashboard</span>
+        <h1 class="h3">Good to see you, @provider!.BusinessName <span class="wave" aria-hidden="true">&#128075;</span></h1>
+        <p>@requests!.Count adoption requests are waiting for your answer.</p>
+        <div class="dh-actions">
+            <a class="btn btn-primary" asp-controller="ShelterRequests" asp-action="Index"><i class="bi bi-calendar-check"></i>Adoption requests</a>
+            <a class="btn btn-white" asp-controller="ShelterPets" asp-action="Index"><i class="bi bi-house-heart"></i>Our pets</a>
+        </div>
+    </div>
+    <div class="dh-media"><img src="~/assets/img/svc-adoption.jpg" alt=""></div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-envelope-heart"></i></span></div><div class="stat-num">@requests.Count</div><div class="small text-muted">New requests</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-calendar-check"></i></span></div><div class="stat-num">@ViewBag.VisitsBooked</div><div class="small text-muted">Visits booked</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-house-heart"></i></span></div><div class="stat-num">@ViewBag.PetsAvailable</div><div class="small text-muted">Pets available</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-balloon-heart"></i></span></div><div class="stat-num">@ViewBag.AdoptedCount</div><div class="small text-muted">Found a home</div></div></div>
+</div>
+
+<div class="admin-card">
+    <div class="ac-head d-flex justify-content-between">
+        <div><div class="fw-semibold">New adoption requests</div><div class="text-muted small">The oldest first. Families usually hear back within 2 to 3 days.</div></div>
+        <a class="small text-nowrap" asp-controller="ShelterRequests" asp-action="Index">Answer them <i class="bi bi-arrow-right"></i></a>
+    </div>
+    @if (requests.Count == 0)
+    {
+        <div class="ac-body text-muted small">No new requests.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Family</th><th>Pet</th><th>Sent</th><th>Message</th></tr></thead>
+                <tbody>
+                    @foreach (var r in requests)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == r.UserId);
+                        <tr>
+                            <td><div class="ent"><span class="avatar-i tone-2">@(c?.Initials ?? "?")</span><div class="nm">@(c?.FullName ?? "Family")</div></div></td>
+                            <td><div class="nm">@r.ShelterPet.Name</div><div class="sb">@r.ShelterPet.PetType · @r.ShelterPet.AgeText</div></td>
+                            <td class="text-nowrap">@r.RequestedAt.ToString("MMM d")</td>
+                            <td class="small text-muted">@r.Message</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

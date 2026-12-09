@@ -1,0 +1,120 @@
+@model List<ProviderHour>
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Availability";
+    ViewData["ProviderNav"] = "Availability";
+
+    var provider = ViewBag.Provider as Provider;
+    var daysOff = ViewBag.DaysOff as List<ProviderDaysOff>;
+    int[] slotChoices = ViewBag.SlotChoices;
+    int[] noticeChoices = ViewBag.NoticeChoices;
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Availability</h1>
+    <div class="text-muted small">Set when pet owners can book you. Bookings already confirmed are not changed.</div>
+</div>
+
+<!-- form 1: the weekly hours and the booking rules (one Save button for both) -->
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="ac-head">
+                    <div class="fw-semibold">Weekly hours</div>
+                    <div class="text-muted small">Turn a day off to close it.</div>
+                </div>
+                <div class="ac-body pt-0">
+                    @foreach (var day in Model)
+                    {
+                        <!-- the names: on-Sat, open-Sat, close-Sat ... the controller reads them from IFormCollection -->
+                        <div class="hours-row">
+                            <label class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" name="on-@day.DayCode" value="true" checked="@day.IsOpen" aria-label="Open on @day.DayCode">
+                                <span class="form-check-label">@day.DayCode</span>
+                            </label>
+                            <input class="form-control" type="time" name="open-@day.DayCode" value="@day.OpenTime.ToString("HH:mm")" aria-label="@day.DayCode opening time">
+                            <span class="text-muted small">to</span>
+                            <input class="form-control" type="time" name="close-@day.DayCode" value="@day.CloseTime.ToString("HH:mm")" aria-label="@day.DayCode closing time">
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <div class="ac-body">
+                    <div class="fw-semibold mb-3">Booking rules</div>
+                    <div class="small text-muted mb-3"><i class="bi bi-tag me-1"></i>Your price is set on your <a asp-controller="ProviderProfile" asp-action="Index">Profile</a>.</div>
+
+                    @if (provider!.ProviderType == "Clinic")
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="slot">Appointment length</label>
+                            <select class="form-select" id="slot" name="slot">
+                                @foreach (var s in slotChoices)
+                                {
+                                    <option value="@s" selected="@(s == provider.SlotMinutes)">@s min</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div class="mb-0">
+                        <label class="form-label" for="notice">Minimum notice</label>
+                        <select class="form-select" id="notice" name="notice">
+                            @foreach (var n in noticeChoices)
+                            {
+                                <option value="@n" selected="@(n == provider.MinNoticeHours)">@(n == 0 ? "None" : n + (n == 1 ? " hour" : " hours"))</option>
+                            }
+                        </select>
+                        <div class="form-text">How long before the visit a booking must be made.</div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary w-100 mb-2" type="submit">Save availability</button>
+            <a class="btn btn-outline-primary w-100" asp-controller="ProviderDashboard" asp-action="Index">Cancel</a>
+        </div>
+    </div>
+</form>
+
+<!-- the days off: separate small forms (a form can't be inside another form) -->
+<div class="admin-card" style="max-width:820px">
+    <div class="ac-body">
+        <div class="fw-semibold">Days off and holidays</div>
+        <div class="text-muted small mb-3">No bookings can be made on these dates.</div>
+
+        <form asp-action="AddDayOff" method="post" class="row g-2 mb-3">
+            <div class="col-sm-4">
+                <label class="form-label" for="offDate">Date</label>
+                <input class="form-control" id="offDate" name="offDate" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" required>
+            </div>
+            <div class="col-sm-5">
+                <label class="form-label" for="reason">Reason <span class="text-muted">(optional)</span></label>
+                <input class="form-control" id="reason" name="reason" maxlength="100" placeholder="e.g. Public holiday">
+            </div>
+            <div class="col-sm-3 d-flex align-items-end">
+                <button class="btn btn-outline-primary w-100" type="submit">Add day off</button>
+            </div>
+        </form>
+
+        @if (daysOff!.Count == 0)
+        {
+            <div class="small text-muted">No days off coming up.</div>
+        }
+        <ul class="days-off">
+            @foreach (var d in daysOff)
+            {
+                <li>
+                    <span>@d.OffDate.ToString("ddd, MMM d, yyyy")@(d.Reason != null ? " · " + d.Reason : "")</span>
+                    <form asp-action="RemoveDayOff" asp-route-id="@d.DayOffId" method="post" class="d-inline" onsubmit="return confirm('Open @d.OffDate.ToString("MMM d") again?');">
+                        <button type="submit" aria-label="Remove day off"><i class="bi bi-x-lg"></i></button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </div>
+</div>

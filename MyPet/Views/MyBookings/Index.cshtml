@@ -1,0 +1,118 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "My bookings";
+    ViewData["AccountNav"] = "Bookings";
+    string tab = ViewBag.Tab;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">My bookings</h1>
+            <div class="text-muted small mb-3">All your clinic, day care, training and walking bookings</div>
+
+            <!-- the tabs are links: /MyBookings?tab=past -->
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <a class="btn btn-sm @(tab == "upcoming" ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-tab="upcoming">Upcoming (@ViewBag.UpcomingCount)</a>
+                <a class="btn btn-sm @(tab == "past" ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-tab="past">Past (@ViewBag.PastCount)</a>
+                <a class="btn btn-sm @(tab == "cancelled" ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-tab="cancelled">Cancelled (@ViewBag.CancelledCount)</a>
+                <a class="btn btn-sm btn-outline-primary ms-auto" asp-controller="Services" asp-action="Index" asp-route-type="Clinic"><i class="bi bi-plus-lg me-1"></i>New booking</a>
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="mp-card p-4 text-center text-muted">
+                    <i class="bi bi-calendar-x fs-1"></i>
+                    <div class="mt-2">No @tab bookings.</div>
+                </div>
+            }
+
+            @foreach (var b in Model)
+            {
+                // the time: day care shows drop-off - pick-up; a walk also shows its length
+                string when = b.BookingDate.ToString("MMM d") + ", " + b.StartTime.ToString("h:mm tt");
+                if (b.Hours != null && b.EndTime != null)
+                {
+                    when = when + " - " + b.EndTime.Value.ToString("h:mm tt");
+                }
+                if (b.Provider.ProviderType == "Walker")
+                {
+                    when = when + " · " + b.DurationMinutes + " minutes";
+                }
+
+                // who cancelled it
+                string cancelledText = "Cancelled";
+                if (b.CancelledBy == "Customer") { cancelledText = "Cancelled by you"; }
+                if (b.CancelledBy == "Provider") { cancelledText = "Cancelled by the provider"; }
+                if (b.CancelledBy == "Admin") { cancelledText = "Cancelled by mypet"; }
+
+                <div class="mp-card p-3 mb-3">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <span class="mp-thumb @b.Provider.ColourClass"><i class="bi @b.Provider.Icon"></i></span>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">@b.Provider.ServiceName · @b.Provider.BusinessName</div>
+                            <div class="small text-muted">@when · @b.Pet.Name</div>
+                            @if (b.Status == "Cancelled")
+                            {
+                                <div class="small text-muted"><i class="bi bi-arrow-counterclockwise me-1"></i>@b.TotalPrice.ToString("0.##") JD refunded to your card ending @b.CardLast4</div>
+                            }
+                            else
+                            {
+                                <div class="small text-muted"><i class="bi bi-credit-card me-1"></i>@b.TotalPrice.ToString("0.##") JD · Paid by card ending @b.CardLast4</div>
+                            }
+                        </div>
+
+                        @if (b.Status == "Confirmed")
+                        {
+                            <span class="pill pill-green">Confirmed</span>
+                        }
+                        else if (b.Status == "Completed")
+                        {
+                            <span class="pill pill-gray">Completed</span>
+                        }
+                        else
+                        {
+                            <span class="pill pill-red">@cancelledText</span>
+                        }
+
+                        @if (tab == "upcoming")
+                        {
+                            <!-- Cancel: a POST form with confirm() first (like Delete in CRUD) -->
+                            <form asp-action="Cancel" asp-route-id="@b.BookingId" method="post"
+                                  onsubmit="return confirm('Cancel this booking? @b.TotalPrice.ToString("0.##") JD goes back to your card.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                        }
+
+                        @if (b.Provider.ProviderType == "Walker" && b.Status != "Cancelled")
+                        {
+                            <!-- every walk has a chat with the walker -->
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Messages" asp-action="Index" asp-route-id="@b.BookingId"><i class="bi bi-chat-dots me-1"></i>Message</a>
+                        }
+
+                        @if (b.Status == "Completed")
+                        {
+                            if (b.Review == null)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Feedback" asp-action="Rate" asp-route-id="@b.BookingId"><i class="bi bi-star me-1"></i>Rate</a>
+                            }
+                            else
+                            {
+                                <span class="small text-muted" title="Your rating"><i class="bi bi-star-fill text-warning me-1"></i>You rated @b.Review.Rating/5</span>
+                            }
+                        }
+                    </div>
+
+                    @if (b.CancelReason != null)
+                    {
+                        <div class="small mt-2 p-2 rounded-2 notice-danger"><i class="bi bi-info-circle me-1"></i>@b.CancelReason</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

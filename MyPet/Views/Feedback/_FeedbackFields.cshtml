@@ -1,0 +1,24 @@
+@model FeedbackViewModel
+@* The stars and the message: the same in Feedback/Index and Feedback/Rate. Use it inside a form:
+   <partial name="_FeedbackFields" model="Model" /> *@
+
+<div class="mb-3">
+    <label class="form-label">How was your experience?</label>
+    <!-- 5 radio buttons written 5..1; the CSS shows them right-to-left, so a chosen star lights up the stars before it -->
+    <div class="d-flex gap-1 star-row star-pick">
+        @for (int i = 5; i >= 1; i--)
+        {
+            <input type="radio" class="btn-check" asp-for="Rating" value="@i" id="star-@i" />
+            <label class="star-btn d-inline-flex align-items-center justify-content-center" for="star-@i" title="@i of 5">&#9733;</label>
+        }
+    </div>
+    <span asp-validation-for="Rating" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Message" class="form-label"></label>
+    <textarea asp-for="Message" class="form-control" rows="4" placeholder="Tell us what you liked or what we can do better..."></textarea>
+    <span asp-validation-for="Message" class="text-danger small"></span>
+</div>
+
+<div class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Your first name and the initial of your last name are shown with your review.</div>

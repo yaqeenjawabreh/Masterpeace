@@ -1,0 +1,55 @@
+@model PetViewModel
+@{
+    ViewData["Title"] = "Add a pet";
+    ViewData["AccountNav"] = "Pets";
+    var petTypes = ViewBag.PetTypes as List<string>;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">Add a pet</h1>
+            <div class="text-muted small mb-3">Then you can book clinics, day care, training and walks for them</div>
+
+            <div class="mp-card p-4" style="max-width:560px">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g. Rocky" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PetType" class="form-label"></label>
+                        <select asp-for="PetType" class="form-select">
+                            <option value="">Choose...</option>
+                            @foreach (var t in petTypes!)
+                            {
+                                <option value="@t">@t</option>
+                            }
+                        </select>
+                        <span asp-validation-for="PetType" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        @{ ViewData["PhotoLabel"] = "Your pet's photo"; }
+                        <partial name="_PhotoField" />
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="AgeYears" class="form-label"></label>
+                        <input asp-for="AgeYears" class="form-control" step="0.5" min="0" max="40" placeholder="e.g. 2 (or 0.5 for 6 months)" />
+                        <span asp-validation-for="AgeYears" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4">Add pet</button>
+                    <a class="btn btn-link" asp-action="Index">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

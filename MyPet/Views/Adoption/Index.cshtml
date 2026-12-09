@@ -1,0 +1,112 @@
+@model List<ShelterPet>
+@{
+    ViewData["Title"] = "Adoption";
+    ViewData["Nav"] = "Adoption";
+    ViewData["BodyClass"] = "svc-adoption";
+    var shelters = ViewBag.Shelters as List<Provider>;
+    string? type = ViewBag.Type;
+    string? age = ViewBag.Age;
+    int? shelter = ViewBag.Shelter;
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="ph-inner">
+            <div class="ph-copy">
+                <nav class="ph-crumb" aria-label="Breadcrumb"><a asp-controller="Home" asp-action="Index">Home</a><i class="bi bi-chevron-right"></i><span>Adoption</span></nav>
+                <h1>Give a pet a loving home</h1>
+                <p>Browse pets available for adoption from partner shelters</p>
+                <div class="ph-chips"><span><i class="bi bi-house-heart"></i>Partner shelters</span><span><i class="bi bi-people"></i>Meet before you adopt</span><span><i class="bi bi-chat-heart"></i>Shelter contacts you</span></div>
+            </div>
+            <div class="ph-media">
+                <img src="~/assets/img/svc-adoption.jpg" alt="A girl gently petting a kitten">
+                <div class="float-badge"><span class="svc-chip"><i class="bi bi-heart-fill"></i></span><span><b>Adopt, don't shop</b><small>Partner shelters</small></span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-4 pt-4">
+    <!-- the filters: a GET form, the choices go in the URL (/Adoption?type=Cat&age=young) -->
+    <form method="get" asp-action="Index" class="mp-card filter-card p-3 mb-3">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="type">Pet type</label>
+                <select class="form-select" id="type" name="type" onchange="this.form.submit()">
+                    <option value="">All pets</option>
+                    <option value="Cat" selected="@(type == "Cat")">Cat</option>
+                    <option value="Dog" selected="@(type == "Dog")">Dog</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="age">Age</label>
+                <select class="form-select" id="age" name="age" onchange="this.form.submit()">
+                    <option value="">Any age</option>
+                    <option value="young" selected="@(age == "young")">Up to 1 year</option>
+                    <option value="adult" selected="@(age == "adult")">Over 1 year</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="shelter">Shelter</label>
+                <select class="form-select" id="shelter" name="shelter" onchange="this.form.submit()">
+                    <option value="">All shelters</option>
+                    @foreach (var s in shelters!)
+                    {
+                        <option value="@s.ProviderId" selected="@(s.ProviderId == shelter)">@s.BusinessName</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </form>
+
+    <div class="small text-primary mb-3 result-count"><i class="bi bi-funnel"></i> @Model.Count pets looking for a home</div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-5 text-muted"><i class="bi bi-search fs-1"></i><div class="mt-2">No pets match these filters.</div></div>
+    }
+
+    <div class="row g-3">
+        @foreach (var pet in Model)
+        {
+            // vaccines that are missing or overdue (the shelter gives them before the pet goes home)
+            int due = pet.ShelterPetVaccinations.Count(v => v.GivenOn == null || v.NextDueOn <= today);
+
+            <div class="col-6 col-lg-4">
+                <div class="mp-card d-flex flex-column">
+                    <div class="mp-card-img c-adoption">
+                        <i class="bi @pet.Icon"></i>
+                        @if (pet.ImageId != null)
+                        {
+                            <img class="ph-img" src="@Url.Action("Show", "Images", new { id = pet.ImageId })" alt="@pet.Name" loading="lazy">
+                        }
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <a class="fw-semibold product-link" asp-action="Details" asp-route-id="@pet.ShelterPetId">@pet.Name</a>
+                            @if (pet.Status == "Pending")
+                            {
+                                <span class="pill pill-amber" title="A family has a visit booked">On hold</span>
+                            }
+                        </div>
+                        <div class="small text-muted">@pet.PetType · @pet.AgeText</div>
+                        <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>@pet.Shelter.BusinessName</div>
+                        @if (due == 0)
+                        {
+                            <div class="adopt-health mt-1"><i class="bi bi-shield-check me-1"></i>Fully vaccinated</div>
+                        }
+                        else
+                        {
+                            <div class="adopt-health is-due mt-1"><i class="bi bi-shield-exclamation me-1"></i>Vaccinated · @due due</div>
+                        }
+                        <div class="d-flex gap-2 mt-3">
+                            <a class="btn btn-primary btn-sm flex-fill" asp-action="Details" asp-route-id="@pet.ShelterPetId">View profile</a>
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@pet.ShelterPetId" asp-fragment="request">Adopt</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

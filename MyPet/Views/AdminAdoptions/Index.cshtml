@@ -1,0 +1,60 @@
+@model List<AdoptionRequest>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Adoption requests";
+    ViewData["AdminNav"] = "Adoption requests";
+    var customers = ViewBag.Customers as List<UserProfile>;
+    string? status = ViewBag.Status;
+    string[] statuses = { "Pending", "Approved", "Adopted", "Declined", "Withdrawn" };
+    DateTime late = DateTime.Now.AddDays(-3);
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Adoption requests</h1>
+    <div class="text-muted small">Every shelter's requests. The shelters decide; @ViewBag.Late request(s) have waited more than 3 days for an answer.</div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="seg">
+            <a asp-action="Index" class="@(status == null ? "active" : "")">All</a>
+            @foreach (var s in statuses)
+            {
+                <a asp-action="Index" asp-route-status="@s" class="@(status == s ? "active" : "")">@s</a>
+            }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead><tr><th>Applicant</th><th>Pet</th><th>Shelter</th><th>Sent</th><th>Visit</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var c = customers!.FirstOrDefault(u => u.UserId == r.UserId);
+                    string pill = "pill-amber";
+                    if (r.Status == "Approved") { pill = "pill-blue"; }
+                    if (r.Status == "Adopted") { pill = "pill-green"; }
+                    if (r.Status == "Declined") { pill = "pill-red"; }
+                    if (r.Status == "Withdrawn") { pill = "pill-gray"; }
+                    <tr>
+                        <td><div class="nm">@(c?.FullName ?? "Family")</div><div class="sb">@r.User?.Email</div></td>
+                        <td><div class="nm">@r.ShelterPet.Name (@r.ShelterPet.PetType)</div><div class="sb">@r.ShelterPet.AgeText</div></td>
+                        <td><div class="nm">@r.ShelterPet.Shelter.BusinessName</div><div class="sb">@r.ShelterPet.Shelter.Area.Name</div></td>
+                        <td class="text-nowrap">
+                            @r.RequestedAt.ToString("MMM d, yyyy")
+                            @if (r.Status == "Pending" && r.RequestedAt < late)
+                            {
+                                <div class="sb text-danger">Waiting @((DateTime.Now - r.RequestedAt).Days) days</div>
+                            }
+                        </td>
+                        <td class="text-nowrap">@(r.VisitAt?.ToString("MMM d · h:mm tt") ?? "-")</td>
+                        <td>
+                            <span class="pill @pill">@r.Status</span>
+                            @if (r.CloseReason != null) { <div class="sb" style="max-width:220px">@r.CloseReason</div> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

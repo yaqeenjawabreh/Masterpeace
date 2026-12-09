@@ -1,0 +1,170 @@
+@model List<AdoptionRequest>
+@{
+    ViewData["Title"] = "My adoption requests";
+    ViewData["AccountNav"] = "Adoptions";
+    string tab = ViewBag.Tab;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-1">
+                <h1 class="h4 mb-0">My adoption requests</h1>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Adoption" asp-action="Index"><i class="bi bi-house-heart me-1"></i>Meet more pets</a>
+            </div>
+            <div class="text-muted small mb-3">Follow each request from the moment you send it until your new friend comes home.</div>
+
+            <!-- the tabs are links: /MyAdoptions?tab=closed -->
+            <div class="d-flex gap-2 mb-3">
+                <a class="btn btn-sm @(tab == "active" ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-tab="active">Active (@ViewBag.ActiveCount)</a>
+                <a class="btn btn-sm @(tab == "closed" ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-tab="closed">Closed (@ViewBag.ClosedCount)</a>
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-house-heart fs-1"></i>
+                    <div class="mt-2 mb-3">No requests here yet.</div>
+                    <a class="btn btn-primary btn-sm" asp-controller="Adoption" asp-action="Index">Meet pets looking for a home</a>
+                </div>
+            }
+
+            @foreach (var r in Model)
+            {
+                var pet = r.ShelterPet;
+                var shelter = pet.Shelter;
+                string visit = r.VisitAt != null ? r.VisitAt.Value.ToString("MMM d · h:mm tt") : "";
+
+                // the 4 steps of the progress bar: the title, the small text under it, and the class (done / current / stopped)
+                string[] titles = { "Request sent", "Shelter review", "Visit", "Adopted" };
+                string[] texts = { r.RequestedAt.ToString("MMM d"), "Usually 2 to 3 days", "Set by the shelter", "After the visit" };
+                string[] classes = { "done", "current", "", "" };
+                string stepsClass = "";
+                string pill = "pill-amber";
+                string pillText = "Under review";
+
+                if (r.Status == "Approved")
+                {
+                    titles[1] = "Approved"; texts[1] = ""; classes[1] = "done";
+                    texts[2] = visit; classes[2] = "current";
+                    pill = "pill-blue"; pillText = "Visit booked";
+                }
+                else if (r.Status == "Adopted")
+                {
+                    titles[1] = "Approved"; texts[1] = ""; classes[1] = "done";
+                    texts[2] = visit; classes[2] = "done";
+                    texts[3] = r.ClosedAt?.ToString("MMM d") ?? ""; classes[3] = "done";
+                    stepsClass = "is-complete";
+                    pill = "pill-green"; pillText = "Adopted";
+                }
+                else if (r.Status == "Declined" || r.Status == "Withdrawn")
+                {
+                    titles[1] = r.Status; texts[1] = r.ClosedAt?.ToString("MMM d") ?? ""; classes[1] = "stopped";
+                    texts[2] = "-"; texts[3] = "-";
+                    stepsClass = "is-stopped";
+                    pill = r.Status == "Declined" ? "pill-red" : "pill-gray"; pillText = r.Status;
+                }
+
+                <article class="mp-card p-3 p-md-4 mb-3">
+                    <div class="d-flex gap-3 align-items-start">
+                        <span class="mp-thumb adopt-thumb c-adoption">
+                            <i class="bi @pet.Icon"></i>
+                            @if (pet.ImageId != null)
+                            {
+                                <img class="ph-img" src="@Url.Action("Show", "Images", new { id = pet.ImageId })" alt="">
+                            }
+                        </span>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-semibold text-dark">@pet.Name <span class="text-muted fw-normal small">· @pet.PetType · @(pet.Breed ?? "Mixed breed") · @pet.AgeText</span></div>
+                                    <div class="small text-muted"><i class="bi bi-house-heart me-1"></i>@shelter.BusinessName · @shelter.Area.Name, @shelter.Area.Governorate.Name</div>
+                                    <div class="text-xs text-muted">Request #@r.RequestId · sent @r.RequestedAt.ToString("MMM d, yyyy")</div>
+                                </div>
+                                <span class="pill @pill">@pillText</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ol class="adopt-steps @stepsClass" aria-label="Progress of this request">
+                        @for (int i = 0; i < 4; i++)
+                        {
+                            <li class="@classes[i]"><b>@titles[i]</b><span>@texts[i]</span></li>
+                        }
+                    </ol>
+
+                    <!-- what the family should know now -->
+                    @if (r.Status == "Pending")
+                    {
+                        <div class="adopt-info notice-success"><i class="bi bi-hourglass-split me-2"></i>@shelter.BusinessName is reading your request. If they approve it, they choose a visit time and it appears here.</div>
+                    }
+                    else if (r.Status == "Approved" && r.VisitAt != null)
+                    {
+                        <div class="adopt-info adopt-visit">
+                            <div class="d-flex gap-3 align-items-start">
+                                <span class="adopt-date"><b>@r.VisitAt.Value.Day</b><span>@r.VisitAt.Value.ToString("MMM")</span></span>
+                                <div>
+                                    <div class="fw-semibold text-dark">@r.VisitAt.Value.ToString("dddd, MMM d, yyyy 'at' h:mm tt")</div>
+                                    <div class="small">About 30 minutes at @shelter.BusinessName, @shelter.Area.Name · @shelter.Phone</div>
+                                    <div class="small mt-1">Bring your ID. Everyone who lives with you is welcome to come and meet @pet.Name.</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else if (r.Status == "Adopted")
+                    {
+                        <div class="adopt-info notice-success"><i class="bi bi-balloon-heart me-2"></i>@pet.Name went home with you on @r.ClosedAt?.ToString("MMM d, yyyy").</div>
+                    }
+                    else if (r.Status == "Declined")
+                    {
+                        <div class="adopt-info notice-danger"><i class="bi bi-chat-quote me-2"></i><strong>The shelter's reason:</strong> @(r.CloseReason ?? "No reason given.")</div>
+                    }
+                    else
+                    {
+                        <div class="adopt-info small text-muted"><i class="bi bi-arrow-counterclockwise me-2"></i>You withdrew this request on @r.ClosedAt?.ToString("MMM d, yyyy").@(r.CloseReason != null ? " Your reason: " + r.CloseReason : "")</div>
+                    }
+
+                    @if (r.Message != null)
+                    {
+                        <details class="adopt-msg"><summary>Your message to the shelter</summary><p>@r.Message</p></details>
+                    }
+
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Adoption" asp-action="Details" asp-route-id="@pet.ShelterPetId"><i class="bi bi-person-vcard me-1"></i>@pet.Name's profile</a>
+
+                        @if (r.Status == "Adopted")
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Services" asp-action="Index" asp-route-type="Clinic"><i class="bi bi-hospital me-1"></i>Book @pet.Name's first check-up</a>
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="MyPets" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Add @pet.Name to My pets</a>
+                        }
+                        @if (r.Status == "Withdrawn" && pet.Status != "Adopted")
+                        {
+                            <a class="btn btn-sm btn-primary" asp-controller="Adoption" asp-action="Details" asp-route-id="@pet.ShelterPetId" asp-fragment="request">Send a new request</a>
+                        }
+                        @if (r.Status == "Pending" || r.Status == "Approved")
+                        {
+                            <!-- opens the small form below (Bootstrap collapse, no JavaScript of our own) -->
+                            <button class="btn btn-sm btn-outline-danger ms-sm-auto" type="button" data-bs-toggle="collapse" data-bs-target="#withdraw-@r.RequestId">Withdraw request</button>
+                        }
+                    </div>
+
+                    @if (r.Status == "Pending" || r.Status == "Approved")
+                    {
+                        <div class="collapse mt-3" id="withdraw-@r.RequestId">
+                            <form asp-action="Withdraw" asp-route-id="@r.RequestId" method="post" class="p-3 rounded-3 border"
+                                  onsubmit="return confirm('Withdraw your request for @pet.Name?');">
+                                <label class="form-label small" for="reason-@r.RequestId">Why? <span class="text-muted fw-normal">(optional, the shelter sees it)</span></label>
+                                <input class="form-control form-control-sm" id="reason-@r.RequestId" name="reason" maxlength="200" placeholder="e.g. We found a pet closer to home" />
+                                <button type="submit" class="btn btn-sm btn-danger mt-2">Withdraw</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,62 @@
+@model FeedbackViewModel
+@{
+    ViewData["Title"] = "Share your feedback";
+    ViewData["AccountNav"] = "Feedback";
+    var toRate = ViewBag.ToRate as List<Booking>;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">Share your feedback</h1>
+            <div class="text-muted small mb-3">Your opinion helps other pet owners</div>
+
+            <!-- the visits waiting for a rating: their stars count toward the provider's rating -->
+            @if (toRate!.Count > 0)
+            {
+                <div class="mp-card p-4 mb-3" style="max-width:640px">
+                    <div class="fw-semibold mb-2"><i class="bi bi-star me-1"></i>Rate your visits</div>
+                    @foreach (var b in toRate)
+                    {
+                        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+                            <span class="mp-thumb @b.Provider.ColourClass" style="width:36px;height:36px"><i class="bi @b.Provider.Icon"></i></span>
+                            <div class="flex-grow-1">
+                                <div class="small fw-semibold">@b.Provider.ServiceName · @b.Provider.BusinessName</div>
+                                <div class="text-xs text-muted">@b.BookingDate.ToString("MMM d") · @b.Pet.Name</div>
+                            </div>
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Rate" asp-route-id="@b.BookingId">Rate</a>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- general feedback: the Shop or the Website -->
+            <div class="mp-card p-4" style="max-width:640px">
+                <form asp-action="Index" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Topic" class="form-label"></label>
+                        <select asp-for="Topic" class="form-select">
+                            <option value="">Choose...</option>
+                            <option value="Shop">The shop</option>
+                            <option value="Website">The website</option>
+                        </select>
+                        <div class="form-text">To rate a clinic, day care, trainer or walker, use "Rate" on a completed booking.</div>
+                        <span asp-validation-for="Topic" class="text-danger small"></span>
+                    </div>
+
+                    <partial name="_FeedbackFields" model="Model" />
+
+                    <button class="btn btn-primary px-4" type="submit">Send feedback</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

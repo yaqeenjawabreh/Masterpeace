@@ -1,0 +1,64 @@
+@model PetViewModel
+@{
+    ViewData["Title"] = "Edit " + Model.Name;
+    ViewData["AccountNav"] = "Pets";
+    var petTypes = ViewBag.PetTypes as List<string>;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">Edit @Model.Name</h1>
+            <div class="text-muted small mb-3">Change your pet's details</div>
+
+            <div class="mp-card p-4" style="max-width:560px">
+                <form asp-action="Edit" asp-route-id="@Model.PetId" method="post" enctype="multipart/form-data">
+                    <!-- which pet: sent back with the form -->
+                    <input type="hidden" asp-for="PetId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PetType" class="form-label"></label>
+                        <select asp-for="PetType" class="form-select">
+                            @foreach (var t in petTypes!)
+                            {
+                                <option value="@t">@t</option>
+                            }
+                        </select>
+                        <span asp-validation-for="PetType" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        @{ ViewData["PhotoLabel"] = "Your pet's photo"; }
+                        <partial name="_PhotoField" />
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="AgeYears" class="form-label"></label>
+                        <input asp-for="AgeYears" class="form-control" step="0.5" min="0" max="40" />
+                        <span asp-validation-for="AgeYears" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4">Save changes</button>
+                    <a class="btn btn-link" asp-action="Index">Cancel</a>
+                </form>
+
+                <!-- Delete: a separate POST form (a form can't be inside another form), with confirm() first -->
+                <hr class="my-4">
+                <form asp-action="Delete" asp-route-id="@Model.PetId" method="post" onsubmit="return confirm('Delete @Model.Name from your pets?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete this pet</button>
+                    <span class="text-muted text-xs ms-2">A pet that has bookings can't be deleted.</span>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

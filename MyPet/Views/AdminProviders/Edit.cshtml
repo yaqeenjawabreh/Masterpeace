@@ -1,0 +1,24 @@
+@model AdminProviderViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Edit provider";
+    ViewData["AdminNav"] = "Providers";
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to providers</a>
+<h1 class="h3 mb-1">Edit @Model.BusinessName</h1>
+<div class="text-muted small mb-4">The basics only: the price, description and hours are the provider's.</div>
+
+<form asp-action="Edit" asp-route-id="@ViewBag.ProviderId" method="post" class="admin-card" style="max-width:760px">
+    <div class="ac-body">
+        <div class="kv mb-3"><span>Type</span><strong class="fw-medium">@Model.ProviderType</strong></div>
+        <div class="kv mb-3"><span>Login email</span><strong class="fw-medium">@Model.Email</strong></div>
+        <partial name="_ProviderFields" model="Model" />
+        <button class="btn btn-primary px-4" type="submit">Save</button>
+        <a class="btn btn-link" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

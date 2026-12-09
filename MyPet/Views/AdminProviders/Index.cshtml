@@ -1,0 +1,90 @@
+@model List<Provider>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Providers";
+    ViewData["AdminNav"] = "Providers";
+
+    var profiles = ViewBag.Profiles as List<UserProfile>;
+    string[] types = ViewBag.Types;
+    string[] typeNames = ViewBag.TypeNames;
+    string? type = ViewBag.Type;
+    string? status = ViewBag.Status;
+    string? q = ViewBag.Q;
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Providers</h1><div class="text-muted small">Clinics, day care, trainers, walkers and shelters. You add them; they set their own price and hours.</div></div>
+    <div class="dropdown">
+        <button class="btn btn-primary btn-sm px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-plus-lg me-1"></i>Add provider</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            @for (int i = 0; i < types.Length; i++)
+            {
+                <li><a class="dropdown-item" asp-action="Create" asp-route-type="@types[i]">@typeNames[i]</a></li>
+            }
+        </ul>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-status="@status" class="@(type == null ? "active" : "")">All</a>
+                @for (int i = 0; i < types.Length; i++)
+                {
+                    <a asp-action="Index" asp-route-type="@types[i]" asp-route-status="@status" class="@(type == types[i] ? "active" : "")">@typeNames[i]</a>
+                }
+            </div>
+            <!-- the status and the search: a GET form -->
+            <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="type" value="@type" />
+                <select class="form-select form-select-sm" name="status" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Any status</option>
+                    <option selected="@(status == "Active")">Active</option>
+                    <option selected="@(status == "Invited")">Invited</option>
+                    <option selected="@(status == "Suspended")">Suspended</option>
+                </select>
+                <div class="tb-search"><i class="bi bi-search"></i><input class="form-control" type="search" name="q" value="@q" placeholder="Name or email..."></div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4 text-muted small">Nothing found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Provider</th><th>Type</th><th>Location</th><th>Price</th><th>Rating</th><th>Joined</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        var profile = profiles!.FirstOrDefault(u => u.UserId == p.UserId);
+                        string st = profile?.Status ?? "-";
+                        string pill = st == "Active" ? "pill-green" : st == "Invited" ? "pill-amber" : "pill-red";
+                        <tr>
+                            <td><div class="ent"><span class="avatar-i tone-2">@p.Initials</span><div><div class="nm">@p.BusinessName</div><div class="sb">@p.User?.Email</div></div></div></td>
+                            <td>@(p.ProviderType == "Shelter" ? "Shelter" : p.ServiceName)</td>
+                            <td class="text-nowrap">@p.Area.Name, @p.Area.Governorate.Name</td>
+                            <td class="text-nowrap">@(p.ProviderType == "Shelter" ? "-" : p.PriceText)</td>
+                            <td class="text-nowrap"><i class="bi bi-star-fill text-warning"></i> @p.AvgRating.ToString("0.0") <span class="text-muted small">(@p.ReviewCount)</span></td>
+                            <td class="text-nowrap">@profile?.CreatedAt.ToString("MMM d, yyyy")</td>
+                            <td><span class="pill @pill">@st</span></td>
+                            <td class="text-end text-nowrap">
+                                <a class="act-btn" asp-action="Edit" asp-route-id="@p.ProviderId" title="Edit"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="ToggleStatus" asp-route-id="@p.ProviderId" method="post" class="d-inline"
+                                      onsubmit="return confirm('@(st == "Suspended" ? "Activate" : "Suspend") @p.BusinessName.Replace("'", "")?');">
+                                    <button class="act-btn" type="submit" title="@(st == "Suspended" ? "Activate" : "Suspend")">
+                                        <i class="bi @(st == "Suspended" ? "bi-play-circle text-success" : "bi-pause-circle text-danger")"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

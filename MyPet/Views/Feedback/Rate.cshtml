@@ -1,0 +1,40 @@
+@model FeedbackViewModel
+@{
+    var booking = ViewBag.Booking as Booking;
+    ViewData["Title"] = "Rate " + booking!.Provider.BusinessName;
+    ViewData["AccountNav"] = "Bookings";
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">Rate your visit</h1>
+            <div class="text-muted small mb-3">Your stars count toward their rating on the list, where pet owners sort by highest rated.</div>
+
+            <div class="mp-card p-4" style="max-width:640px">
+                <!-- the booking being rated (it comes from the URL, not from the form) -->
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <span class="mp-thumb @booking.Provider.ColourClass"><i class="bi @booking.Provider.Icon"></i></span>
+                    <div>
+                        <div class="fw-semibold">@booking.Provider.ServiceName · @booking.Provider.BusinessName</div>
+                        <div class="small text-muted">@booking.BookingDate.ToString("MMM d, yyyy") · @booking.StartTime.ToString("h:mm tt") · @booking.Pet.Name</div>
+                    </div>
+                </div>
+
+                <form asp-action="Rate" asp-route-id="@booking.BookingId" method="post">
+                    <partial name="_FeedbackFields" model="Model" />
+                    <button class="btn btn-primary px-4" type="submit">Send rating</button>
+                    <a class="btn btn-link" asp-controller="MyBookings" asp-action="Index" asp-route-tab="past">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

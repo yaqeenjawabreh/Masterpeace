@@ -1,0 +1,64 @@
+@model List<Order>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Orders";
+    ViewData["AdminNav"] = "Orders";
+    string? status = ViewBag.Status;
+    string? q = ViewBag.Q;
+    string[] statuses = { "Processing", "Shipped", "Delivered", "Cancelled" };
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Orders</h1>
+    <div class="text-muted small">@ViewBag.ToShip order(s) waiting to be shipped.</div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-q="@q" class="@(status == null ? "active" : "")">All</a>
+                @foreach (var s in statuses)
+                {
+                    <a asp-action="Index" asp-route-status="@s" asp-route-q="@q" class="@(status == s ? "active" : "")">@s</a>
+                }
+            </div>
+            <form method="get" asp-action="Index" class="tb-search">
+                <input type="hidden" name="status" value="@status" />
+                <i class="bi bi-search"></i>
+                <input class="form-control" type="search" name="q" value="@q" placeholder="Order #, name or phone...">
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4 text-muted small">Nothing found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Date</th><th>Total</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        string pill = "pill-blue";
+                        if (o.Status == "Delivered") { pill = "pill-green"; }
+                        if (o.Status == "Cancelled") { pill = "pill-red"; }
+                        if (o.Status == "Processing") { pill = "pill-amber"; }
+                        <tr>
+                            <td class="fw-semibold">#@o.OrderId</td>
+                            <td><div class="nm">@o.CustomerName</div><div class="sb">@o.Phone</div></td>
+                            <td>@o.OrderItems.Sum(i => i.Quantity)</td>
+                            <td class="text-nowrap">@o.OrderDate.ToString("MMM d, yyyy")</td>
+                            <td class="text-nowrap"><div class="nm">@((o.Total ?? 0).ToString("0.00")) JD</div><div class="sb">@(o.PaymentMethod == "Card" ? "Card · " + o.CardLast4 : "Cash on delivery")</div></td>
+                            <td><span class="pill @pill">@o.Status</span></td>
+                            <td class="text-end"><a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@o.OrderId">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

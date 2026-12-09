@@ -1,0 +1,82 @@
+@model List<Product>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Products";
+    ViewData["AdminNav"] = "Products";
+    string? status = ViewBag.Status;
+    string? q = ViewBag.Q;
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Products</h1><div class="text-muted small">@ViewBag.OutOfStock active product(s) out of stock.</div></div>
+    <a class="btn btn-primary btn-sm px-3" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Add product</a>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-q="@q" class="@(status == null ? "active" : "")">All</a>
+                <a asp-action="Index" asp-route-status="Active" asp-route-q="@q" class="@(status == "Active" ? "active" : "")">Active</a>
+                <a asp-action="Index" asp-route-status="Inactive" asp-route-q="@q" class="@(status == "Inactive" ? "active" : "")">Inactive</a>
+            </div>
+            <form method="get" asp-action="Index" class="tb-search">
+                <input type="hidden" name="status" value="@status" />
+                <i class="bi bi-search"></i>
+                <input class="form-control" type="search" name="q" value="@q" placeholder="Name, brand or SKU...">
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead><tr><th>Product</th><th>Category</th><th>Pet type</th><th>Price</th><th>Stock</th><th>Rating</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="ent">
+                                <span class="mp-thumb c-shop" style="width:40px;height:40px;position:relative;overflow:hidden">
+                                    <i class="bi bi-bag"></i>
+                                    @if (p.ImageId != null)
+                                    {
+                                        <img class="ph-img ph-contain" src="@Url.Action("Show", "Images", new { id = p.ImageId })" alt="">
+                                    }
+                                </span>
+                                <div><div class="nm">@p.Name</div><div class="sb">@p.Brand @(p.Sku != null ? "· " + p.Sku : "")</div></div>
+                            </div>
+                        </td>
+                        <td>@p.Category.Name</td>
+                        <td>@p.PetType</td>
+                        <td class="text-nowrap">@p.Price.ToString("0.00") JD</td>
+                        <td>
+                            @if (p.Stock == 0)
+                            {
+                                <span class="pill pill-red">Out of stock</span>
+                            }
+                            else if (p.Stock <= 5)
+                            {
+                                <span class="pill pill-amber">@p.Stock left</span>
+                            }
+                            else
+                            {
+                                @p.Stock
+                            }
+                        </td>
+                        <td class="text-nowrap"><i class="bi bi-star-fill text-warning"></i> @p.AvgRating.ToString("0.0") <span class="text-muted small">(@p.ReviewCount)</span></td>
+                        <td><span class="pill @(p.Status == "Active" ? "pill-green" : "pill-gray")">@p.Status</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="act-btn" asp-action="Edit" asp-route-id="@p.ProductId" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form asp-action="ToggleStatus" asp-route-id="@p.ProductId" method="post" class="d-inline">
+                                <button class="act-btn" type="submit" title="@(p.Status == "Active" ? "Hide from the shop" : "Show on the shop")">
+                                    <i class="bi @(p.Status == "Active" ? "bi-eye-slash" : "bi-eye")"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

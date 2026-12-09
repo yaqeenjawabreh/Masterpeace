@@ -1,0 +1,87 @@
+@model ShelterPetViewModel
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Edit " + Model.Name;
+    ViewData["ProviderNav"] = "Pets";
+    var pet = ViewBag.Pet as ShelterPet;
+    var vaccines = ViewBag.Vaccines as List<Vaccine>;
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to our pets</a>
+<h1 class="h3 mb-1">Edit @pet!.Name</h1>
+<div class="text-muted small mb-4">Status: @pet.Status (it follows the adoption requests). <a asp-controller="Adoption" asp-action="Details" asp-route-id="@pet.ShelterPetId" target="_blank">See the profile page</a></div>
+
+<!-- form 1: the pet's details -->
+<form asp-action="Edit" asp-route-id="@pet.ShelterPetId" method="post" enctype="multipart/form-data" style="max-width:900px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+    <input type="hidden" asp-for="ShelterPetId" />
+    <partial name="_PetFields" model="Model" />
+    <button class="btn btn-primary px-4" type="submit">Save changes</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>
+
+<!-- the vaccination record: its own small forms (a form can't be inside another form) -->
+<div class="admin-card mt-4" id="health" style="max-width:900px">
+    <div class="ac-body">
+        <div class="fw-semibold">Vaccination record</div>
+        <div class="text-muted small mb-3">Core vaccines are required before @pet.Name goes home. Families see this record on the profile page.</div>
+
+        @if (pet.ShelterPetVaccinations.Count > 0)
+        {
+            <div class="table-responsive mb-3">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th>Vaccine</th><th>Given</th><th>Next due</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var v in pet.ShelterPetVaccinations.OrderByDescending(x => x.Vaccine.IsCore))
+                        {
+                            bool isDue = v.GivenOn == null || v.NextDueOn <= today;
+                            <tr>
+                                <td><div class="nm">@v.Vaccine.Name @(v.Vaccine.IsCore ? "(core)" : "")</div><div class="sb">@v.Note</div></td>
+                                <td class="small">@(v.GivenOn?.ToString("MMM d, yyyy") ?? "-")</td>
+                                <td class="small">@(v.NextDueOn?.ToString("MMM d, yyyy") ?? "-")</td>
+                                <td><span class="pill @(isDue ? "pill-amber" : "pill-green")">@(isDue ? "Due" : "Up to date")</span></td>
+                                <td class="text-end">
+                                    <form asp-action="RemoveVaccine" asp-route-id="@pet.ShelterPetId" asp-route-vaccineId="@v.VaccineId" method="post" onsubmit="return confirm('Remove @v.Vaccine.Name from the record?');">
+                                        <button class="act-btn" type="submit" title="Remove"><i class="bi bi-x-lg text-danger"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- add a vaccine, or update one the pet already has -->
+        <form asp-action="SaveVaccine" asp-route-id="@pet.ShelterPetId" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="vaccineId">Vaccine</label>
+                <select class="form-select" id="vaccineId" name="vaccineId">
+                    @foreach (var v in vaccines!)
+                    {
+                        <option value="@v.VaccineId">@v.Name @(v.IsCore ? "(core)" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="givenOn">Given on</label>
+                <input class="form-control" id="givenOn" name="givenOn" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="nextDueOn">Next due</label>
+                <input class="form-control" id="nextDueOn" name="nextDueOn" type="date">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-outline-primary w-100" type="submit">Save vaccine</button>
+            </div>
+            <div class="col-12">
+                <input class="form-control" name="note" maxlength="150" placeholder="Note (optional), e.g. Dose 2 due">
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

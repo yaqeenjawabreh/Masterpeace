@@ -1,0 +1,52 @@
+@model List<Message>
+@* The messages of one walking chat, oldest first. Used by Messages/Index (the owner) and ProviderMessages/Index
+   (the walker): <partial name="_ChatLog" model="..." />. ViewBag.UserId = the signed-in user: their messages are
+   on the right, with the ticks. *@
+@{
+    string userId = ViewBag.UserId;
+    DateTime today = DateTime.Today;
+    DateTime lastDay = DateTime.MinValue;
+}
+
+@foreach (var m in Model.OrderBy(x => x.MessageId))        // the id grows with every new message
+{
+    // a line with the day when the day changes: Today / Yesterday / Mon, Oct 26
+    if (m.SentAt.Date != lastDay)
+    {
+        lastDay = m.SentAt.Date;
+        string dayText = lastDay.ToString("ddd, MMM d");
+        if (lastDay == today) { dayText = "Today"; }
+        else if (lastDay == today.AddDays(-1)) { dayText = "Yesterday"; }
+        <div class="chat-day"><span>@dayText</span></div>
+    }
+
+    if (m.Kind == "Event")
+    {
+        // written by the system (no sender): "Walk started at 8:02 AM"
+        <div class="chat-event"><span>@m.Body</span></div>
+    }
+    else
+    {
+        bool mine = m.SenderUserId == userId;
+        <div class="chat-row @(mine ? "is-me" : "is-them")">
+            <div class="chat-bubble">
+                @if (m.ImageId != null)
+                {
+                    <img class="chat-photo" src="@Url.Action("Show", "Images", new { id = m.ImageId })" alt="Photo from the walk">
+                }
+                @if (m.Body != null)
+                {
+                    <div style="white-space:pre-line">@m.Body</div>
+                }
+                <span class="chat-meta">
+                    @m.SentAt.ToString("h:mm tt")
+                    @if (mine)
+                    {
+                        // two ticks = the other person read it
+                        <i class="bi @(m.ReadAt != null ? "bi-check2-all is-read" : "bi-check2")" aria-label="@(m.ReadAt != null ? "Read" : "Sent")"></i>
+                    }
+                </span>
+            </div>
+        </div>
+    }
+}

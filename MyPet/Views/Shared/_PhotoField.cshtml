@@ -1,0 +1,29 @@
+@* The photo box of a form. Used by every form that has a photo:
+   <partial name="_PhotoField" />
+   ViewBag.ImageId = the current photo (null when there is none), ViewData["PhotoLabel"] = the label.
+   The form needs enctype="multipart/form-data", and the ViewModel needs Photo (IFormFile) and RemovePhoto (bool).
+   The photo is saved IN the database (the Images table), never as a file in the project. *@
+@{
+    int? imageId = ViewBag.ImageId;
+}
+
+<div class="d-flex align-items-start gap-3">
+    @if (imageId != null)
+    {
+        <!-- the current photo, read from the database -->
+        <img src="@Url.Action("Show", "Images", new { id = imageId })" alt="The current photo" class="rounded-3 border flex-shrink-0" style="width:72px;height:72px;object-fit:cover">
+    }
+    <div class="flex-grow-1">
+        <label class="form-label" for="Photo">@(ViewData["PhotoLabel"] ?? "Photo") <span class="text-muted">(optional)</span></label>
+        <input class="form-control" type="file" id="Photo" name="Photo" accept="image/jpeg,image/png,image/webp" />
+        <div class="form-text">JPG, PNG or WEBP, up to 2 MB.@(imageId != null ? " Choose a new one to replace the current photo." : "")</div>
+        @if (imageId != null)
+        {
+            <div class="form-check mt-1">
+                <input class="form-check-input" type="checkbox" id="RemovePhoto" name="RemovePhoto" value="true" />
+                <label class="form-check-label small" for="RemovePhoto">Remove the photo</label>
+            </div>
+        }
+        @Html.ValidationMessage("Photo", null, new { @class = "text-danger small" })     @* the error of the photo (from ModelState) *@
+    </div>
+</div>

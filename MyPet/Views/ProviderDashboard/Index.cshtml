@@ -1,0 +1,142 @@
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ProviderNav"] = "Dashboard";
+
+    var provider = ViewBag.Provider as Provider;
+    var todayList = ViewBag.Today as List<Booking>;
+    var recent = ViewBag.Recent as List<Booking>;
+    var customers = ViewBag.Customers as List<UserProfile>;
+    Booking? next = ViewBag.Next;
+    ProviderDaysOff? nextDayOff = ViewBag.NextDayOff;
+    decimal invoiced = ViewBag.Invoiced;
+    decimal payout = ViewBag.Payout;
+
+    string word = provider!.ProviderType == "Clinic" ? "appointments" : "bookings";
+    string[] days = { "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri" };
+    var firstOpen = provider.ProviderHours.FirstOrDefault(h => h.IsOpen);
+}
+
+<section class="dash-hero">
+    <div class="dh-copy">
+        <span class="dh-eyebrow"><i class="bi @provider.Icon"></i>@provider.ServiceName dashboard</span>
+        <h1 class="h3">Good to see you, @provider.BusinessName <span class="wave" aria-hidden="true">&#128075;</span></h1>
+        <p>You have @todayList!.Count @word today.</p>
+        <div class="dh-actions">
+            <a class="btn btn-primary" asp-controller="ProviderAppointments" asp-action="Index"><i class="bi bi-calendar-check"></i>Manage @word</a>
+            <a class="btn btn-white" asp-controller="ProviderAvailability" asp-action="Index"><i class="bi bi-clock"></i>Set availability</a>
+        </div>
+    </div>
+    <div class="dh-media">
+        <img src="~/assets/img/@("svc-" + provider.ColourClass.Replace("c-", "")).jpg" alt="">
+        @if (next != null)
+        {
+            <div class="float-badge"><span class="svc-chip"><i class="bi @provider.Icon"></i></span><span><b>Next: @next.BookingDate.ToString("MMM d") · @next.StartTime.ToString("h:mm tt")</b><small>@next.Pet.Name, @next.VisitText</small></span></div>
+        }
+    </div>
+</section>
+
+<!-- the 4 numbers -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-calendar-check"></i></span></div><div class="stat-num">@todayList.Count</div><div class="small text-muted">Today</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-calendar-event"></i></span></div><div class="stat-num">@ViewBag.MonthCount</div><div class="small text-muted">This month</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-receipt"></i></span></div><div class="stat-num">@invoiced.ToString("0.##") JD</div><div class="small text-muted">Invoiced this month (completed)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-cash-stack"></i></span></div><div class="stat-num">@payout.ToString("0.##") JD</div><div class="small text-muted">You get this month</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- today's work -->
+    <div class="col-xl-8">
+        <div class="admin-card h-100">
+            <div class="ac-head d-flex justify-content-between">
+                <div><div class="fw-semibold">Today's @word</div><div class="text-muted small">@DateTime.Today.ToString("dddd, MMM d")</div></div>
+                <a class="small text-nowrap" asp-controller="ProviderAppointments" asp-action="Index">Manage all <i class="bi bi-arrow-right"></i></a>
+            </div>
+            @if (todayList.Count == 0)
+            {
+                <div class="ac-body text-muted small">Nothing booked today.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle mb-0">
+                        <thead><tr><th>Time</th><th>Customer</th><th>Pet</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in todayList)
+                            {
+                                var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                                <tr>
+                                    <td class="fw-medium text-nowrap">@b.StartTime.ToString("h:mm tt")</td>
+                                    <td><div class="ent"><span class="avatar-i tone-1">@(c?.Initials ?? "?")</span><div><div class="nm">@(c?.FullName ?? "Customer")</div><div class="sb">@b.Pet.Owner?.Email</div></div></div></td>
+                                    <td><div class="nm">@b.Pet.Name (@b.Pet.PetType)</div><div class="sb">@b.VisitText</div></td>
+                                    <td><span class="pill @(b.Status == "Completed" ? "pill-gray" : "pill-green")">@b.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- the opening hours -->
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="ac-head d-flex justify-content-between">
+                <div><div class="fw-semibold">Your availability</div><div class="text-muted small">Pet owners can only book inside these hours</div></div>
+                <a class="small" asp-controller="ProviderAvailability" asp-action="Index">Edit</a>
+            </div>
+            <div class="ac-body pt-0">
+                <div class="mb-2">
+                    @foreach (var d in days)
+                    {
+                        var h = provider.ProviderHours.FirstOrDefault(x => x.DayCode == d);
+                        <span class="day-tag @(h != null && h.IsOpen ? "on" : "")">@d</span>
+                    }
+                </div>
+                @if (firstOpen != null)
+                {
+                    <div class="kv"><span>Hours</span><strong class="fw-medium text-end">@firstOpen.OpenTime.ToString("h:mm tt") - @firstOpen.CloseTime.ToString("h:mm tt")</strong></div>
+                }
+                @if (provider.ProviderType == "Clinic")
+                {
+                    <div class="kv"><span>Appointment length</span><strong class="fw-medium text-end">@provider.SlotMinutes min</strong></div>
+                }
+                <div class="kv"><span>Minimum notice</span><strong class="fw-medium text-end">@provider.MinNoticeHours hours</strong></div>
+                <div class="kv"><span>Next day off</span><strong class="fw-medium text-end">@(nextDayOff != null ? nextDayOff.OffDate.ToString("MMM d") + " · " + nextDayOff.Reason : "None")</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- the last completed bookings and what mypet pays for them -->
+<div class="admin-card">
+    <div class="ac-head d-flex justify-content-between">
+        <div><div class="fw-semibold">Recent invoices</div><div class="text-muted small">Paid online. mypet keeps 10% and pays you the rest</div></div>
+        <a class="small text-nowrap" asp-controller="ProviderEarnings" asp-action="Index">View earnings <i class="bi bi-arrow-right"></i></a>
+    </div>
+    @if (recent!.Count == 0)
+    {
+        <div class="ac-body text-muted small">No completed bookings yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Customer</th><th>Total</th><th>Commission</th><th>Your payout</th></tr></thead>
+                <tbody>
+                    @foreach (var b in recent)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                        <tr>
+                            <td><div class="ent"><span class="avatar-i tone-3">@(c?.Initials ?? "?")</span><div><div class="nm">@(c?.FullName ?? "Customer")</div><div class="sb">@b.BookingDate.ToString("MMM d") · @b.StartTime.ToString("h:mm tt") · @b.Pet.Name</div></div></div></td>
+                            <td class="text-nowrap">@b.TotalPrice.ToString("0.00") JD</td>
+                            <td class="text-nowrap">@b.Commission.ToString("0.00") JD</td>
+                            <td class="text-nowrap fw-semibold">@b.Payout.ToString("0.00") JD</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

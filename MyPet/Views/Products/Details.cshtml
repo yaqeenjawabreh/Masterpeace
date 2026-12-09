@@ -1,0 +1,312 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Nav"] = "Shop";
+    ViewData["BodyClass"] = "svc-shop";
+    var reviews = ViewBag.Reviews as List<ProductReview>;
+    var reviewers = ViewBag.Reviewers as List<UserProfile>;
+    var related = ViewBag.Related as List<Product>;
+
+    // the option groups of this product (Size, Colour, Flavour ...), each one once
+    var optionNames = Model.ProductOptions.OrderBy(o => o.SortOrder).Select(o => o.OptionName).Distinct().ToList();
+
+    // the highlights are saved one per line
+    string[] highlights = Model.Highlights == null ? new string[0] : Model.Highlights.Split('\n');
+}
+
+<div class="container py-4">
+    <nav class="ph-crumb pd-crumb mb-3" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Home</a><i class="bi bi-chevron-right"></i>
+        <a asp-action="Index">Shop</a><i class="bi bi-chevron-right"></i>
+        <a asp-action="Index" asp-route-category="@Model.Category.Name">@Model.Category.Name</a><i class="bi bi-chevron-right"></i>
+        <span>@Model.Name</span>
+    </nav>
+
+    <div class="row g-4 g-lg-5">
+        <!-- the photo (or an icon when there is none) -->
+        <div class="col-lg-6">
+            <div class="pd-gallery">
+                <div class="mp-card-img pd-main c-shop">
+                    <i class="bi bi-bag"></i>
+                    @if (Model.ImageId != null)
+                    {
+                        <img class="ph-img ph-contain" src="@Url.Action("Show", "Images", new { id = Model.ImageId })" alt="@Model.Name">
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="small text-muted mb-1">@Model.Category.Name · For @Model.PetType.ToLower() @(Model.Brand != null ? " · " + Model.Brand : "")</div>
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <h1 class="h2 mb-2">@Model.Name</h1>
+                @{ ViewData["FavClass"] = "pd-fav flex-shrink-0"; }
+                <partial name="_FavButton" model="Model.ProductId" />
+            </div>
+            <a class="pd-rating" href="#pdTabs">
+                <span class="stars"><partial name="_Stars" model="Model.AvgRating" /></span>
+                <strong>@Model.AvgRating.ToString("0.0")</strong><span class="text-muted">(@Model.ReviewCount reviews)</span>
+            </a>
+            <p class="text-muted mt-3 mb-3">@Model.Description</p>
+
+            <div class="d-flex align-items-baseline flex-wrap gap-2 mb-2">
+                <span class="price pd-price">@Model.Price.ToString("0.##") JD</span>
+                @if (Model.ProductOptions.Any(o => o.Price != null))
+                {
+                    <span class="small text-muted">The price depends on the size you choose</span>
+                }
+            </div>
+
+            <!-- stock -->
+            <div class="mb-3">
+                @if (Model.Stock == 0)
+                {
+                    <span class="pill pill-red"><i class="bi bi-x-circle me-1"></i>Out of stock</span><span class="small text-muted ms-2">We are restocking it soon.</span>
+                }
+                else if (Model.Stock < 10)
+                {
+                    <span class="pill pill-amber"><i class="bi bi-hourglass-split me-1"></i>Only @Model.Stock left</span><span class="small text-muted ms-2">Order soon.</span>
+                }
+                else
+                {
+                    <span class="pill pill-green"><i class="bi bi-check2-circle me-1"></i>In stock</span><span class="small text-muted ms-2">Ships in 1 to 2 days.</span>
+                }
+            </div>
+
+            <!-- Add to cart: the form sends the product, the chosen options and the quantity to CartController.Add -->
+            <form asp-controller="Cart" asp-action="Add" method="post">
+                <input type="hidden" name="productId" value="@Model.ProductId" />
+
+                @for (int g = 0; g < optionNames.Count; g++)
+                {
+                    string name = optionNames[g];
+                    var values = Model.ProductOptions.Where(o => o.OptionName == name).OrderBy(o => o.SortOrder).ToList();
+                    <div class="pd-opt">
+                        <div class="form-label mb-2">@name</div>
+                        <div class="pd-choices">
+                            @for (int i = 0; i < values.Count; i++)
+                            {
+                                var v = values[i];
+                                <!-- one radio per value; the first one is chosen. optionIds[g] = one choice per group -->
+                                <input type="radio" class="btn-check" name="optionIds[@g]" id="opt-@v.OptionId" value="@v.OptionId" checked="@(i == 0)" />
+                                <label class="pd-choice" for="opt-@v.OptionId">
+                                    @v.Value
+                                    @if (v.Price != null)
+                                    {
+                                        <small>@v.Price.Value.ToString("0.##") JD</small>
+                                    }
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+                    @if (Model.Stock == 0)
+                    {
+                        <button type="button" class="btn btn-secondary px-4" disabled>Out of stock</button>
+                    }
+                    else if (User.IsInRole("Owner"))
+                    {
+                        <input type="number" name="quantity" value="1" min="1" max="@Math.Min(Model.Stock, 20)" class="form-control" style="width:90px" aria-label="Quantity" />
+                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-cart-plus me-1"></i>Add to cart</button>
+                    }
+                    else if (!User.Identity!.IsAuthenticated)
+                    {
+                        <!-- visitors log in first, then come back to this page -->
+                        <a class="btn btn-primary px-4" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.ProductId })"><i class="bi bi-box-arrow-in-right me-1"></i>Log in to buy</a>
+                    }
+                </div>
+            </form>
+
+            <ul class="pd-perks">
+                <li><i class="bi bi-truck"></i><span><strong>Free delivery over 50 JD</strong>, otherwise 3 JD, anywhere in Jordan</span></li>
+                <li><i class="bi bi-credit-card"></i><span>Pay <strong>by card or cash on delivery</strong></span></li>
+                <li><i class="bi bi-tag"></i><span>Use code <strong>PET10</strong> in your cart for 10% off</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Tabs: Description / Details & specifications / Reviews (Bootstrap tabs, no code needed) -->
+    <div class="mp-card mt-5" id="pdTabs">
+        <ul class="nav pd-tabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pane-desc" type="button" role="tab">Description</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-specs" type="button" role="tab">Details &amp; specifications</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-reviews" data-bs-toggle="tab" data-bs-target="#pane-reviews" type="button" role="tab">Reviews (@reviews!.Count)</button></li>
+        </ul>
+        <div class="tab-content p-3 p-md-4">
+            <div class="tab-pane fade show active" id="pane-desc" role="tabpanel">
+                <div class="pd-desc">
+                    <p>@Model.Description</p>
+                    @if (highlights.Length > 0)
+                    {
+                        <ul class="pd-highlights">
+                            @foreach (var h in highlights)
+                            {
+                                <li><i class="bi bi-check-circle-fill"></i>@h</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="pane-specs" role="tabpanel">
+                <table class="table pd-specs mb-0">
+                    <tbody>
+                        <tr><th scope="row">Category</th><td>@Model.Category.Name for @Model.PetType.ToLower()</td></tr>
+                        @if (Model.Brand != null)
+                        {
+                            <tr><th scope="row">Brand</th><td>@Model.Brand</td></tr>
+                        }
+                        @foreach (var s in Model.ProductSpecs.OrderBy(s => s.SortOrder))
+                        {
+                            <tr><th scope="row">@s.Label</th><td>@s.Value</td></tr>
+                        }
+                        @foreach (var name in optionNames)
+                        {
+                            <tr>
+                                <th scope="row">Available @name.ToLower()</th>
+                                <td>@string.Join(", ", Model.ProductOptions.Where(o => o.OptionName == name).OrderBy(o => o.SortOrder).Select(o => o.Value))</td>
+                            </tr>
+                        }
+                        @if (Model.Sku != null)
+                        {
+                            <tr><th scope="row">SKU</th><td>@Model.Sku</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade" id="pane-reviews" role="tabpanel">
+                <div class="row g-4">
+                    <!-- the score and how many reviews have 5, 4, 3, 2, 1 stars -->
+                    <div class="col-lg-4">
+                        <div class="pd-score">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <div class="pd-score-big">@Model.AvgRating.ToString("0.0")</div>
+                                <div><div class="stars"><partial name="_Stars" model="Model.AvgRating" /></div><div class="small text-muted">@reviews.Count reviews</div></div>
+                            </div>
+                            <div class="pd-bars">
+                                @for (int n = 5; n >= 1; n--)
+                                {
+                                    int count = reviews.Count(r => r.Rating == n);
+                                    int percent = reviews.Count == 0 ? 0 : count * 100 / reviews.Count;
+                                    <div class="pd-bar"><span>@n <i class="bi bi-star-fill"></i></span><span class="pd-bar-track"><span style="width:@percent%"></span></span><span class="text-muted">@count</span></div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- the reviews -->
+                    <div class="col-lg-8">
+                        <span id="reviews"></span>
+
+                        <!-- write a review: a customer who hasn't reviewed it yet; a visitor logs in first -->
+                        @if (User.IsInRole("Owner") && ViewBag.MyReview == false)
+                        {
+                            <button class="btn btn-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#reviewForm"><i class="bi bi-pencil-square me-1"></i>Write a review</button>
+                            <form id="reviewForm" class="collapse pd-review-form mb-4" asp-action="AddReview" asp-route-id="@Model.ProductId" method="post">
+                                <div class="fw-semibold mb-2">Your review</div>
+                                <label class="form-label">Your rating</label>
+                                <!-- the same stars as the Feedback page: radios 5..1, the CSS shows them left to right -->
+                                <div class="d-flex gap-1 star-row star-pick mb-3">
+                                    @for (int s = 5; s >= 1; s--)
+                                    {
+                                        <input type="radio" class="btn-check" name="rating" value="@s" id="rv-star-@s" required />
+                                        <label class="star-btn d-inline-flex align-items-center justify-content-center" for="rv-star-@s" title="@s of 5">&#9733;</label>
+                                    }
+                                </div>
+                                <label class="form-label" for="rv-title">Title</label>
+                                <input class="form-control mb-3" id="rv-title" name="title" maxlength="80" required placeholder="e.g. My cat loves it">
+                                <label class="form-label" for="rv-body">Your review</label>
+                                <textarea class="form-control mb-2" id="rv-body" name="body" rows="4" minlength="10" maxlength="1000" required placeholder="What did you like? How does it suit your pet?"></textarea>
+                                <div class="small text-muted mb-3"><i class="bi bi-patch-check me-1"></i>If you bought it on mypet, your review shows "Verified purchase".</div>
+                                <button type="submit" class="btn btn-primary px-4">Post review</button>
+                            </form>
+                        }
+                        else if (User.IsInRole("Owner"))
+                        {
+                            <div class="small text-muted mb-3"><i class="bi bi-check2-circle me-1"></i>You have reviewed this product. Thank you!</div>
+                        }
+                        else if (User.Identity == null || !User.Identity.IsAuthenticated)
+                        {
+                            <a class="btn btn-outline-primary mb-3" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", new { id = Model.ProductId })">Log in to write a review</a>
+                        }
+
+                        @if (reviews.Count == 0)
+                        {
+                            <div class="text-center text-muted py-4">No reviews yet.</div>
+                        }
+                        @foreach (var r in reviews)
+                        {
+                            string reviewer = reviewers!.FirstOrDefault(u => u.UserId == r.UserId)?.FullName ?? "Customer";
+                            <article class="pd-review">
+                                <span class="pd-av">@reviewer.Substring(0, 1)</span>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="d-flex justify-content-between flex-wrap gap-1">
+                                        <div>
+                                            <strong class="text-dark">@reviewer</strong>
+                                            @if (r.IsVerified == true)
+                                            {
+                                                <span class="pill pill-green ms-1"><i class="bi bi-patch-check me-1"></i>Verified purchase</span>
+                                            }
+                                        </div>
+                                        <span class="small text-muted">@r.CreatedAt.ToString("MMM d, yyyy")</span>
+                                    </div>
+                                    <div class="stars small my-1"><partial name="_Stars" model="(decimal)r.Rating" /></div>
+                                    <div class="fw-semibold text-dark">@r.Title</div>
+                                    <p class="mb-2 small">@r.Body</p>
+                                    @if (r.OptionText != null)
+                                    {
+                                        <div class="small text-muted"><i class="bi bi-bag me-1"></i>@r.OptionText</div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- You may also like -->
+    @if (related!.Count > 0)
+    {
+        <section class="mt-5">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <h2 class="h4 mb-0">You may also like</h2>
+                <a class="small fw-semibold" asp-action="Index">See all products <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="row g-3">
+                @foreach (var item in related)
+                {
+                    <div class="col-6 col-lg-3">
+                        <a class="mp-card d-block text-decoration-none" asp-action="Details" asp-route-id="@item.ProductId">
+                            <div class="mp-card-img c-shop">
+                                <i class="bi bi-bag"></i>
+                                @if (item.ImageId != null)
+                                {
+                                    <img class="ph-img ph-contain" src="@Url.Action("Show", "Images", new { id = item.ImageId })" alt="" loading="lazy">
+                                }
+                            </div>
+                            <div class="p-3">
+                                <div class="fw-semibold text-dark">@item.Name</div>
+                                <div class="price">@item.Price.ToString("0.##") JD</div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // after posting a review the page comes back with #reviews: open the Reviews tab (Bootstrap's Tab)
+        if (location.hash == '#reviews') {
+            bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-reviews')).show();
+            document.getElementById('pdTabs').scrollIntoView();
+        }
+    </script>
+}

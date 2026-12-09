@@ -1,0 +1,90 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My account";
+    ViewData["AccountNav"] = "Account";
+    var bookings = ViewBag.Bookings as List<Booking>;
+    var orders = ViewBag.Orders as List<Order>;
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <partial name="_AccountSidebar" />
+        </div>
+
+        <div class="col-lg-9">
+            <h1 class="h4 mb-1">My account</h1>
+            <div class="text-muted small mb-3">Manage your personal information</div>
+
+            <!-- Personal information -->
+            <div class="mp-card p-4 mb-3">
+                <form asp-action="Index" method="post">
+                    <div class="fw-semibold mb-3">Personal information</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="email">Email</label>
+                            <!-- the e-mail is the login: shown, not changed here -->
+                            <input class="form-control" id="email" value="@User.Identity?.Name" disabled />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" placeholder="07X XXX XXXX" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="GovernorateId" class="form-label"></label>
+                            <select asp-for="GovernorateId" asp-items="ViewBag.Governorates" class="form-select">
+                                <option value="">Choose...</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary px-4" type="submit">Save changes</button>
+                            <a class="btn btn-link text-primary" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key me-1"></i>Change password</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Recent activity: the latest bookings and orders -->
+            <div class="mp-card p-4">
+                <div class="fw-semibold mb-3">Recent activity</div>
+
+                @if (bookings!.Count == 0 && orders!.Count == 0)
+                {
+                    <div class="text-muted small">Nothing yet. Book a service or visit the shop.</div>
+                }
+
+                @foreach (var b in bookings)
+                {
+                    <div class="d-flex gap-3 align-items-center py-2 border-bottom">
+                        <span class="mp-thumb c-clinic" style="width:34px;height:34px"><i class="bi bi-calendar-check"></i></span>
+                        <div>
+                            <div class="small fw-medium">@b.Provider.BusinessName: @b.Pet.Name (@b.Status)</div>
+                            <div class="text-muted text-xs">@b.BookingDate.ToString("MMM d, yyyy") · @b.StartTime.ToString("h:mm tt") · @b.TotalPrice.ToString("0.##") JD</div>
+                        </div>
+                    </div>
+                }
+
+                @foreach (var o in orders!)
+                {
+                    <div class="d-flex gap-3 align-items-center py-2 border-bottom">
+                        <span class="mp-thumb c-shop" style="width:34px;height:34px"><i class="bi bi-box-seam"></i></span>
+                        <div>
+                            <div class="small fw-medium">Order #@o.OrderId: @o.Status</div>
+                            <div class="text-muted text-xs">@o.OrderDate.ToString("MMM d, yyyy") · @((o.Total ?? 0).ToString("0.##")) JD</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

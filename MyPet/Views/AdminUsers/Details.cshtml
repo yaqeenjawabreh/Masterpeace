@@ -1,0 +1,123 @@
+@model UserProfile
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "User details";
+    ViewData["AdminNav"] = "Users";
+    string role = ViewBag.Role;
+    var pets = ViewBag.Pets as List<Pet>;
+    var bookings = ViewBag.Bookings as List<Booking>;
+    var orders = ViewBag.Orders as List<Order>;
+    var adoptions = ViewBag.Adoptions as List<AdoptionRequest>;
+    Provider? provider = ViewBag.Provider;
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to users</a>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="admin-card mb-3">
+            <div class="ac-body text-center">
+                <span class="adm-av mx-auto mb-2" style="width:64px;height:64px;font-size:1.3rem">@Model.Initials</span>
+                <div class="fw-semibold">@Model.FullName</div>
+                <div class="text-muted small mb-2">@role</div>
+                <span class="pill @(Model.Status == "Active" ? "pill-green" : Model.Status == "Invited" ? "pill-amber" : "pill-red")">@Model.Status</span>
+            </div>
+            <div class="ac-body pt-0">
+                <div class="kv"><span>Email</span><strong class="fw-medium text-end">@Model.User?.Email</strong></div>
+                <div class="kv"><span>Phone</span><strong class="fw-medium text-end">@(Model.User?.PhoneNumber ?? "-")</strong></div>
+                <div class="kv"><span>City</span><strong class="fw-medium text-end">@(Model.Governorate?.Name ?? "-")</strong></div>
+                <div class="kv"><span>Joined</span><strong class="fw-medium text-end">@Model.CreatedAt.ToString("MMM d, yyyy")</strong></div>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-2">Account actions</div>
+                @if (role == "Owner")
+                {
+                    <form asp-action="ToggleStatus" asp-route-id="@Model.UserId" method="post"
+                          onsubmit="return confirm('@(Model.Status == "Suspended" ? "Activate" : "Suspend") this account?');">
+                        <button class="btn w-100 @(Model.Status == "Suspended" ? "btn-primary" : "btn-outline-danger")" type="submit">
+                            @(Model.Status == "Suspended" ? "Activate account" : "Suspend account")
+                        </button>
+                    </form>
+                    <div class="small text-muted mt-2">A suspended pet owner can't log in.</div>
+                }
+                else if (provider != null)
+                {
+                    <a class="btn btn-outline-primary w-100" asp-controller="AdminProviders" asp-action="Edit" asp-route-id="@provider.ProviderId">Open on Providers</a>
+                }
+                else
+                {
+                    <div class="small text-muted">An admin account.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        @if (role == "Owner")
+        {
+            <div class="admin-card mb-4">
+                <div class="ac-head fw-semibold">Registered pets (@pets!.Count)</div>
+                <div class="ac-body pt-0">
+                    @if (pets.Count == 0) { <div class="small text-muted">No pets.</div> }
+                    @foreach (var p in pets)
+                    {
+                        <span class="pill pill-blue me-1"><i class="bi @p.Icon me-1"></i>@p.Name (@p.PetType)</span>
+                    }
+                </div>
+            </div>
+
+            <div class="admin-card mb-4">
+                <div class="ac-head fw-semibold">Recent bookings</div>
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle mb-0">
+                        <thead><tr><th>#</th><th>Service</th><th>Provider</th><th>Date</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in bookings!)
+                            {
+                                <tr>
+                                    <td><a asp-controller="AdminBookings" asp-action="Details" asp-route-id="@b.BookingId">#@b.BookingId</a></td>
+                                    <td>@b.Provider.ServiceName · @b.Pet.Name</td>
+                                    <td>@b.Provider.BusinessName</td>
+                                    <td class="text-nowrap">@b.BookingDate.ToString("MMM d, yyyy")</td>
+                                    <td><span class="pill @(b.Status == "Confirmed" ? "pill-green" : b.Status == "Completed" ? "pill-gray" : "pill-red")">@b.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="admin-card h-100">
+                        <div class="ac-head fw-semibold">Orders (@orders!.Count)</div>
+                        <div class="ac-body pt-0">
+                            @foreach (var o in orders)
+                            {
+                                <div class="kv"><span><a asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.OrderId">#@o.OrderId</a> · @o.OrderDate.ToString("MMM d")</span><strong class="fw-medium">@((o.Total ?? 0).ToString("0.00")) JD · @o.Status</strong></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="admin-card h-100">
+                        <div class="ac-head fw-semibold">Adoption requests (@adoptions!.Count)</div>
+                        <div class="ac-body pt-0">
+                            @foreach (var r in adoptions)
+                            {
+                                <div class="kv"><span>@r.ShelterPet.Name · @r.RequestedAt.ToString("MMM d")</span><strong class="fw-medium">@r.Status</strong></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="admin-card"><div class="ac-body small text-muted">@(provider != null ? "A provider account: " + provider.BusinessName + "." : "An admin account.")</div></div>
+        }
+    </div>
+</div>

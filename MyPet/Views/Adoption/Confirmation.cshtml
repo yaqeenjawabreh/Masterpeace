@@ -1,0 +1,29 @@
+@model AdoptionRequest
+@{
+    ViewData["Title"] = "Request sent";
+    ViewData["Nav"] = "Adoption";
+    ViewData["BodyClass"] = "svc-adoption";
+    var pet = Model.ShelterPet;
+}
+
+<div class="container py-5" style="max-width:560px">
+    <div class="mp-card text-center p-4 p-md-5 card-elevated" style="height:auto">
+        <div class="confirm-circle mb-3"><i class="bi bi-check-lg"></i></div>
+        <h1 class="h4">Request sent!</h1>
+        <p class="text-muted small">Your adoption request for @pet.Name has been sent to @pet.Shelter.BusinessName. They will contact you to arrange the next steps.</p>
+
+        <div class="summary-box text-start my-4">
+            <div class="row-line"><span>Request</span><strong>#@Model.RequestId</strong></div>
+            <div class="row-line"><span>Pet</span><strong>@pet.Name (@pet.PetType · @pet.AgeText)</strong></div>
+            <div class="row-line"><span>Shelter</span><strong>@pet.Shelter.BusinessName</strong></div>
+            <div class="row-line"><span>Contact</span><strong>@pet.Shelter.Phone</strong></div>
+            <div class="row-line"><span>Adoption fee</span><strong>Free</strong></div>
+        </div>
+
+        <div class="small text-start mb-4 p-3 rounded-3 notice-success">
+            <i class="bi bi-bell me-2"></i>The shelter will review your request, usually within 2 to 3 days. Follow it on My adoptions: the answer and the visit time appear there.
+        </div>
+        <a class="btn btn-primary btn-sm px-3" asp-controller="MyAdoptions" asp-action="Index"><i class="bi bi-house-heart me-1"></i>Track my request</a>
+        <a class="btn btn-outline-primary btn-sm px-3 ms-1" asp-action="Index">Browse more pets</a>
+    </div>
+</div>

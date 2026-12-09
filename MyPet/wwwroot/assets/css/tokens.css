@@ -1,0 +1,291 @@
+/* mypet design tokens: the single source of truth for colour, type, radius, shadow, spacing and motion.
+   Every other stylesheet uses these variables. Raw colour values live only in this file. */
+
+:root {
+  /* ---------- Brand colour ---------- */
+  --color-primary: #FFC72C;
+  --color-primary-hover: #FFB703;
+  --color-primary-pressed: #F2A900;
+  --color-primary-soft: #FFF5D6;
+  --color-primary-ink: #8A5A00;
+  --color-ink: #0B1428;
+  --color-ink-soft: #1E2A44;
+  --color-ink-2: #16213F;
+  --color-text: #475467;
+  --color-muted: #667085;
+  --color-accent: #FF9F43;
+  --color-sky-50: #F3F8FF;
+  --color-sky-100: #E3F0FF;
+  --color-sky-300: #8EC5FF;
+  --color-sky-400: #5AAEFF;
+  --color-sky-500: #3BA4FF;
+  --color-cream: #FFFBF1;
+  --color-surface: #FFFFFF;
+  --color-border: #E8ECF3;
+  --color-success: #16A34A;
+  --color-danger: #E5484D;
+
+  /* ---------- Service colours: base, pastel background, readable ink on the pastel ---------- */
+  --svc-shop: #FFC72C;
+  --svc-shop-soft: #FFF5D6;
+  --svc-shop-ink: #8A5A00;
+  --svc-clinic: #FF6B6B;
+  --svc-clinic-soft: #FFE9E9;
+  --svc-clinic-ink: #B42318;
+  --svc-daycare: #FF9F43;
+  --svc-daycare-soft: #FFF0E1;
+  --svc-daycare-ink: #A2470A;
+  --svc-walking: #22C38E;
+  --svc-walking-soft: #DFF7EE;
+  --svc-walking-ink: #05704F;
+  --svc-training: #8B5CF6;
+  --svc-training-soft: #EFE8FF;
+  --svc-training-ink: #5B2BC8;
+  --svc-adoption: #FF6FB1;
+  --svc-adoption-soft: #FFE6F2;
+  --svc-adoption-ink: #B0125E;
+  --svc-blog: #3BA4FF;
+  --svc-blog-soft: #E2F1FF;
+  --svc-blog-ink: #0B5CAD;
+
+  /* ---------- Photo-matched backgrounds (sampled from the image edges) ---------- */
+  --hero-yellow-top: #DCA501;
+  --hero-yellow-low: #EEBD02;
+  --hero-pink-top: #FDE4FA;
+  --hero-pink-low: #FDDCF4;
+  --hero-blue-top: #1576A8;
+  --hero-blue-low: #1A7DB0;
+  --welcome-sky-top: #A9CBED;
+  --welcome-sky-low: #DCEAF7;
+
+  /* ---------- Data-viz (validated with the dataviz skill: slot 1 of its reference palette) ---------- */
+  --viz-1: #2A78D6;
+
+  /* Rating stars keep their gold on every site */
+  --color-star: #FFB703;
+
+  /* Product colour swatches on user/product.html (the colour a customer picks) */
+  --swatch-red: #D7263D;
+  --swatch-navy: #1F2F5C;
+  --swatch-black: #1C1C1E;
+  --swatch-mint: #3CCFA0;
+  --swatch-orange: #FF8A1F;
+  --swatch-blue: #2F80ED;
+  --swatch-pink: #FF7EB6;
+  --swatch-white: #F7F7F5;
+  --swatch-beige: #D9C3A0;
+  --swatch-grey: #9AA0A6;
+  --swatch-green: #43A047;
+
+  /* ---------- Admin theme: light & clean (used by admin.css only) ---------- */
+  --adm-accent: #6C4CF5;          /* white text on it passes 4.5:1 */
+  --adm-accent-rgb: 108, 76, 245;
+  --adm-accent-hover: #5D3DE8;
+  --adm-accent-pressed: #4F31D6;
+  --adm-accent-soft: #F1ECFF;
+  --adm-accent-ink: #4B2DC4;
+  --adm-accent-light: #9B85FF;
+  --adm-sky: #4DA3FF;
+  --adm-sky-soft: #E7F2FF;
+  --adm-canvas: #F7F7FC;
+  --grad-admin-accent: linear-gradient(135deg, #8B6EFF 0%, #6C4CF5 55%, #5A3BE6 100%);
+  --grad-admin-banner: linear-gradient(115deg, #EEE8FF 0%, #E6EEFF 50%, #E2F3FF 100%);
+  --grad-admin-canvas: linear-gradient(180deg, #F9F8FF 0%, #F3F7FD 100%);
+  --adm-shadow-glow: 0 12px 26px -10px rgba(108, 76, 245, .55);
+  --adm-shadow-glow-lg: 0 18px 36px -12px rgba(108, 76, 245, .65);
+
+  /* Derived colour: only mixes of the tokens above */
+  --color-sky-200: color-mix(in srgb, var(--color-sky-400) 30%, var(--color-surface));
+  --color-field-border: color-mix(in srgb, var(--color-muted) 32%, var(--color-border));
+  --color-success-soft: color-mix(in srgb, var(--color-success) 11%, var(--color-surface));
+  --color-success-ink: color-mix(in srgb, var(--color-success) 78%, var(--color-ink));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  --color-danger-border: color-mix(in srgb, var(--color-danger) 32%, var(--color-surface));
+  --color-danger-ink: color-mix(in srgb, var(--color-danger) 76%, var(--color-ink));
+  --color-danger-on-dark: color-mix(in srgb, var(--color-danger) 45%, var(--color-surface));
+  --color-warning-soft: var(--svc-daycare-soft);
+  --color-warning-ink: var(--svc-daycare-ink);
+  --color-ink-80: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  --color-ink-10: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --color-ink-06: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --color-on-dark: var(--color-surface);
+  --color-on-dark-80: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  --color-on-dark-72: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  --color-on-dark-60: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  --color-on-dark-15: color-mix(in srgb, var(--color-surface) 15%, transparent);
+  --color-on-dark-10: color-mix(in srgb, var(--color-surface) 10%, transparent);
+  --color-on-dark-06: color-mix(in srgb, var(--color-surface) 6%, transparent);
+  --glass-bg: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --glass-strong: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  --glass-border: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  --nav-glass-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  --shine: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  --overlay-ink: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  --focus-ring: 0 0 0 4px color-mix(in srgb, var(--color-primary) 40%, transparent);
+
+  /* ---------- Gradients ---------- */
+  --grad-sunny: linear-gradient(135deg, #FFE27A 0%, #FFC72C 55%, #FFAE1A 100%);
+  --grad-sky: linear-gradient(160deg, #EAF4FF 0%, #CFE5FF 100%);
+  --grad-sunset: linear-gradient(120deg, #FF9F43 0%, #FF6FB1 52%, #8B5CF6 100%);
+  --grad-navy: linear-gradient(165deg, #15214A 0%, #0B1428 55%, #070E1E 100%);
+  --grad-canvas: linear-gradient(180deg, #FFFBF1 0%, #F3F8FF 100%);
+  --grad-mint: linear-gradient(135deg, #5BE0B0 0%, #22C38E 100%);
+  --grad-hero-yellow: linear-gradient(180deg, var(--hero-yellow-top) 0%, var(--hero-yellow-low) 100%);
+  --grad-hero-pink: linear-gradient(180deg, var(--hero-pink-top) 0%, var(--hero-pink-low) 100%);
+  --grad-hero-blue: linear-gradient(180deg, var(--hero-blue-top) 0%, var(--hero-blue-low) 100%);
+  --grad-welcome: linear-gradient(180deg, var(--welcome-sky-top) 0%, var(--welcome-sky-low) 100%);
+
+  /* Decorative paw patterns (SVG) */
+  --pattern-paw-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 24 24'%3E%3Cg fill='%23ffffff' fill-opacity='.045' transform='rotate(-18 12 12) scale(.42) translate(4 4)'%3E%3Cellipse cx='6.3' cy='10.2' rx='2' ry='2.6'/%3E%3Cellipse cx='10.3' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='15.5' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='19' cy='10.2' rx='2' ry='2.6'/%3E%3Cpath d='M12.4 11c-3.2 0-6.2 3.2-6.2 6 0 2 1.6 3.1 3.3 3.1 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.7 0 3.3-1.1 3.3-3.1 0-2.8-3-6-6.2-6z'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-paw-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 24 24'%3E%3Cg fill='%230B1428' fill-opacity='.05' transform='rotate(-18 12 12) scale(.42) translate(4 4)'%3E%3Cellipse cx='6.3' cy='10.2' rx='2' ry='2.6'/%3E%3Cellipse cx='10.3' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='15.5' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='19' cy='10.2' rx='2' ry='2.6'/%3E%3Cpath d='M12.4 11c-3.2 0-6.2 3.2-6.2 6 0 2 1.6 3.1 3.3 3.1 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.7 0 3.3-1.1 3.3-3.1 0-2.8-3-6-6.2-6z'/%3E%3C/g%3E%3C/svg%3E");
+  --icon-check-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%230B1428' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
+  --mask-paw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23000'%3E%3Cellipse cx='6.3' cy='10.2' rx='2' ry='2.6'/%3E%3Cellipse cx='10.3' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='15.5' cy='5.9' rx='2' ry='2.7'/%3E%3Cellipse cx='19' cy='10.2' rx='2' ry='2.6'/%3E%3Cpath d='M12.4 11c-3.2 0-6.2 3.2-6.2 6 0 2 1.6 3.1 3.3 3.1 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.7 0 3.3-1.1 3.3-3.1 0-2.8-3-6-6.2-6z'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-display: clamp(2.6rem, 1.4rem + 3.8vw, 4.6rem);
+  --fs-h1: clamp(2.1rem, 1.5rem + 2.2vw, 3.2rem);
+  --fs-h2: clamp(1.85rem, 1.35rem + 1.8vw, 2.75rem);
+  --fs-h3: 1.3rem;
+  --fs-lead: clamp(1.05rem, 1rem + .3vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: .9rem;
+  --fs-caption: .8125rem;
+  --fs-eyebrow: .8125rem;
+  --fs-nav: .98rem;
+  --fs-button: 1rem;
+  --fs-button-compact: .9rem;
+  --lh-display: 1.02;
+  --lh-h1: 1.08;
+  --lh-h2: 1.1;
+  --lh-h3: 1.3;
+  --lh-lead: 1.6;
+  --lh-body: 1.65;
+  --lh-small: 1.5;
+  --tracking-display: -0.035em;
+  --tracking-h2: -0.03em;
+  --tracking-h3: -0.015em;
+  --tracking-eyebrow: 0.14em;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-tile: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+  --radius-pill: 9999px;
+
+  /* ---------- Shadows (navy-tinted) and coloured glows ---------- */
+  --shadow-xs: 0 1px 2px rgba(11, 20, 40, .06);
+  --shadow-sm: 0 1px 2px rgba(11, 20, 40, .05), 0 8px 20px -8px rgba(11, 20, 40, .10);
+  --shadow-md: 0 18px 36px -16px rgba(11, 20, 40, .24);
+  --shadow-lg: 0 30px 60px -22px rgba(11, 20, 40, .32);
+  --shadow-xl: 0 44px 90px -28px rgba(11, 20, 40, .40);
+  --shadow-glow: 0 12px 28px -10px rgba(255, 183, 3, .70);
+  --shadow-glow-lg: 0 18px 40px -12px rgba(255, 183, 3, .80);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, .55);
+
+  /* ---------- Spacing & layout ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-28: 112px;
+  --section-pad: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --container-max: 1320px;
+  --container-pad: clamp(1rem, 4vw, 3.5rem);
+  --panel-inset: 16px;
+  --nav-h: 84px;
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-fast: 160ms;
+  --dur-hover: 240ms;
+  --dur-nav: 240ms;
+  --dur-reveal: 800ms;
+  --dur-slow: 1200ms;
+
+  /* ---------- Bootstrap 5.3 mapping ---------- */
+  --bs-body-font-family: var(--font-sans);
+  --bs-body-font-size: var(--fs-body);
+  --bs-body-line-height: var(--lh-body);
+  --bs-body-color: var(--color-text);
+  --bs-body-color-rgb: 71, 84, 103;
+  --bs-body-bg: var(--color-surface);
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-emphasis-color: var(--color-ink);
+  --bs-emphasis-color-rgb: 11, 20, 40;
+  --bs-heading-color: var(--color-ink);
+  --bs-secondary-color: var(--color-muted);
+  --bs-secondary-color-rgb: 102, 112, 133;
+  --bs-secondary-bg: var(--color-sky-100);
+  --bs-secondary-bg-rgb: 227, 240, 255;
+  --bs-tertiary-color: var(--color-muted);
+  --bs-tertiary-bg: var(--color-sky-50);
+  --bs-tertiary-bg-rgb: 243, 248, 255;
+  --bs-link-color: var(--color-ink);
+  --bs-link-color-rgb: 11, 20, 40;
+  --bs-link-hover-color: var(--color-ink);
+  --bs-link-hover-color-rgb: 11, 20, 40;
+  --bs-link-decoration: none;
+  --bs-highlight-bg: var(--color-primary-soft);
+  --bs-highlight-color: var(--color-ink);
+  --bs-border-color: var(--color-border);
+  --bs-border-color-translucent: var(--color-border);
+  --bs-border-radius: var(--radius-md);
+  --bs-border-radius-sm: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius-lg);
+  --bs-border-radius-xl: var(--radius-xl);
+  --bs-border-radius-xxl: var(--radius-2xl);
+  --bs-border-radius-pill: var(--radius-pill);
+  --bs-box-shadow: var(--shadow-md);
+  --bs-box-shadow-sm: var(--shadow-sm);
+  --bs-box-shadow-lg: var(--shadow-lg);
+  --bs-focus-ring-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  --bs-primary: var(--color-primary);
+  --bs-primary-rgb: 255, 199, 44;
+  --bs-primary-text-emphasis: var(--color-primary-ink);
+  --bs-primary-bg-subtle: var(--color-primary-soft);
+  --bs-primary-border-subtle: var(--color-primary);
+  --bs-secondary: var(--color-muted);
+  --bs-secondary-rgb: 102, 112, 133;
+  --bs-success: var(--color-success);
+  --bs-success-rgb: 22, 163, 74;
+  --bs-danger: var(--color-danger);
+  --bs-danger-rgb: 229, 72, 77;
+  --bs-warning: var(--color-accent);
+  --bs-warning-rgb: 255, 159, 67;
+  --bs-info: var(--color-sky-500);
+  --bs-info-rgb: 59, 164, 255;
+  --bs-dark: var(--color-ink);
+  --bs-dark-rgb: 11, 20, 40;
+  --bs-light: var(--color-sky-50);
+  --bs-light-rgb: 243, 248, 255;
+  --bs-form-valid-color: var(--color-success);
+  --bs-form-valid-border-color: var(--color-success);
+  --bs-form-invalid-color: var(--color-danger);
+  --bs-form-invalid-border-color: var(--color-danger);
+}
+
+@media (max-width: 991.98px) {
+  :root {
+    --nav-h: 72px;
+  }
+}

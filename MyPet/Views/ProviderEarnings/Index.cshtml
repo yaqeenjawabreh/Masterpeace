@@ -1,0 +1,67 @@
+@model List<Booking>
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Earnings";
+    ViewData["ProviderNav"] = "Earnings";
+    var customers = ViewBag.Customers as List<UserProfile>;
+    decimal monthTotal = ViewBag.MonthTotal;
+    decimal monthCommission = ViewBag.MonthCommission;
+    decimal monthPayout = ViewBag.MonthPayout;
+    decimal due = ViewBag.Due;
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Earnings</h1>
+    <div class="text-muted small">Customers pay mypet online when they book. For every completed booking mypet keeps 10% and pays you the rest.</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-receipt"></i></span></div><div class="stat-num">@monthTotal.ToString("0.00")</div><div class="small text-muted">Invoiced this month (JD)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-percent"></i></span></div><div class="stat-num">@monthCommission.ToString("0.00")</div><div class="small text-muted">mypet commission (10%)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-cash-stack"></i></span></div><div class="stat-num">@monthPayout.ToString("0.00")</div><div class="small text-muted">You get this month (JD)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-hourglass-split"></i></span></div><div class="stat-num">@due.ToString("0.00")</div><div class="small text-muted">Payout due from mypet (JD)</div></div></div>
+</div>
+
+<div class="admin-card">
+    <div class="ac-head">
+        <div class="fw-semibold">Invoices</div>
+        <div class="text-muted small">One invoice per completed booking, the newest first</div>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="ac-body text-muted small">No completed bookings yet. Mark a visit as completed on Appointments.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Invoice</th><th>Customer</th><th>Service</th><th>Total</th><th>Commission</th><th>Your payout</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                        <tr>
+                            <td><div class="nm">#@b.BookingId</div><div class="sb">@b.BookingDate.ToString("MMM d, yyyy")</div></td>
+                            <td><div class="ent"><span class="avatar-i tone-1">@(c?.Initials ?? "?")</span><div class="nm">@(c?.FullName ?? "Customer")</div></div></td>
+                            <td><div class="nm">@b.Pet.Name</div><div class="sb">@b.VisitText</div></td>
+                            <td class="text-nowrap">@b.TotalPrice.ToString("0.00") JD</td>
+                            <td class="text-nowrap">@b.Commission.ToString("0.00") JD</td>
+                            <td class="text-nowrap fw-semibold">@b.Payout.ToString("0.00") JD</td>
+                            <td>
+                                @if (b.PayoutStatus == "Paid")
+                                {
+                                    <span class="pill pill-green">Paid</span>
+                                    <div class="sb">@b.PaidOutAt?.ToString("MMM d, yyyy")</div>
+                                }
+                                else
+                                {
+                                    <span class="pill pill-amber">Due</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

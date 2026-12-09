@@ -1,0 +1,132 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Dashboard";
+    ViewData["AdminNav"] = "Dashboard";
+
+    decimal revenue = ViewBag.Revenue;
+    decimal commission = ViewBag.Commission;
+    decimal payoutsDue = ViewBag.PayoutsDue;
+    int[] byService = ViewBag.ByService;
+    string[] serviceNames = { "Clinics", "Day care", "Training", "Walking" };
+    var recentBookings = ViewBag.RecentBookings as List<Booking>;
+    var recentOrders = ViewBag.RecentOrders as List<Order>;
+    var customers = ViewBag.Customers as List<UserProfile>;
+
+    // the longest bar = 100 %
+    int most = 1;
+    foreach (var n in byService)
+    {
+        if (n > most) { most = n; }
+    }
+}
+
+<section class="dash-hero">
+    <div class="dh-copy">
+        <span class="dh-eyebrow"><i class="bi bi-speedometer2"></i>Admin dashboard</span>
+        <h1 class="h3">Good to see you, Admin <span class="wave" aria-hidden="true">&#128075;</span></h1>
+        <p>@DateTime.Today.ToString("MMMM yyyy") at a glance.</p>
+        <div class="dh-actions">
+            <a class="btn btn-primary" asp-controller="AdminProviders" asp-action="Create"><i class="bi bi-person-plus"></i>Add provider</a>
+            <a class="btn btn-white" asp-controller="AdminCommissions" asp-action="Index"><i class="bi bi-percent"></i>Commissions</a>
+        </div>
+    </div>
+    <div class="dh-media"><img src="~/assets/img/svc-shop.jpg" alt=""></div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-people"></i></span></div><div class="stat-num">@ViewBag.Users</div><div class="small text-muted">Total users</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-calendar-event"></i></span></div><div class="stat-num">@ViewBag.MonthBookings</div><div class="small text-muted">Bookings this month</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-box-seam"></i></span></div><div class="stat-num">@ViewBag.MonthOrders</div><div class="small text-muted">Orders this month</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-cash-stack"></i></span></div><div class="stat-num">@revenue.ToString("0.00")</div><div class="small text-muted">Paid by customers this month (JD)</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Money</div>
+                <div class="kv"><span>Commission this month (10%)</span><strong class="fw-medium">@commission.ToString("0.00") JD</strong></div>
+                <div class="kv"><span>Payouts due to providers</span><strong class="fw-medium">@payoutsDue.ToString("0.00") JD</strong></div>
+                <div class="kv"><span>Provider accounts</span><strong class="fw-medium">@ViewBag.Providers</strong></div>
+                <a class="btn btn-outline-primary btn-sm w-100 mt-3" asp-controller="AdminCommissions" asp-action="Index">Pay providers</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="ac-body">
+                <div class="fw-semibold">Bookings by service</div>
+                <div class="text-muted small mb-3">This month</div>
+                @for (int i = 0; i < serviceNames.Length; i++)
+                {
+                    <div class="bar-row">
+                        <div class="d-flex justify-content-between"><span>@serviceNames[i]</span><span>@byService[i]</span></div>
+                        <div class="bar"><span style="width:@(byService[i] * 100 / most)%"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">Waiting for you</div>
+                <div class="kv"><span>Providers who haven't signed in yet</span><strong class="fw-medium">@ViewBag.InvitedProviders</strong></div>
+                <div class="kv"><span>Reviews to check</span><strong class="fw-medium">@ViewBag.PendingReviews</strong></div>
+                <div class="kv"><span>Orders to ship</span><strong class="fw-medium">@ViewBag.OrdersToShip</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="admin-card h-100">
+            <div class="ac-head d-flex justify-content-between">
+                <div class="fw-semibold">Recent bookings</div>
+                <a class="small" asp-controller="AdminBookings" asp-action="Index">All bookings <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th>Customer</th><th>Service</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in recentBookings!)
+                        {
+                            var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                            <tr>
+                                <td><div class="ent"><span class="avatar-i tone-1">@(c?.Initials ?? "?")</span><div class="nm">@(c?.FullName ?? "Customer")</div></div></td>
+                                <td><div class="nm">@b.Provider.ServiceName</div><div class="sb">@b.Provider.BusinessName · @b.Pet.Name</div></td>
+                                <td class="text-nowrap">@b.BookingDate.ToString("MMM d")</td>
+                                <td><span class="pill @(b.Status == "Confirmed" ? "pill-green" : b.Status == "Completed" ? "pill-gray" : "pill-red")">@b.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="admin-card h-100">
+            <div class="ac-head d-flex justify-content-between">
+                <div class="fw-semibold">Recent orders</div>
+                <a class="small" asp-controller="AdminOrders" asp-action="Index">All orders <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in recentOrders!)
+                        {
+                            <tr>
+                                <td><div class="nm">#@o.OrderId</div><div class="sb">@o.OrderDate.ToString("MMM d")</div></td>
+                                <td>@o.CustomerName</td>
+                                <td class="text-nowrap">@((o.Total ?? 0).ToString("0.00")) JD</td>
+                                <td><span class="pill @(o.Status == "Delivered" ? "pill-green" : o.Status == "Cancelled" ? "pill-red" : "pill-blue")">@o.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,134 @@
+@model List<Provider>
+@{
+    string type = ViewBag.Type;
+    var governorates = ViewBag.Governorates as List<SelectListItem>;
+    int? gov = ViewBag.Gov;
+    string? sort = ViewBag.Sort;
+
+    // the texts and the photo of each service (the same as the front-end pages clinics.html, daycare.html, ...)
+    string title = "", subtitle = "", crumb = "", image = "", imageAlt = "", found = "";
+    string badgeIcon = "", badgeTitle = "", badgeText = "";
+    string[] chipIcons = new string[3];
+    string[] chips = new string[3];
+    switch (type)
+    {
+        case "Clinic":
+            title = "Clinics near you"; subtitle = "Choose your location to find nearby clinics"; crumb = "Clinics";
+            image = "svc-clinic.jpg"; imageAlt = "A vet holding a happy Pomeranian"; found = "clinics";
+            badgeIcon = "bi-calendar-check"; badgeTitle = "Book in 1 minute"; badgeText = "Instant confirmation";
+            chipIcons = new[] { "bi-patch-check", "bi-calendar-check", "bi-heart-pulse" };
+            chips = new[] { "Trusted vets", "Easy online booking", "Cats, dogs and more" };
+            ViewData["BodyClass"] = "svc-clinic";
+            break;
+        case "DayCare":
+            title = "Day care near you"; subtitle = "Choose your location to find nearby day care centers"; crumb = "Day Care";
+            image = "svc-daycare.jpg"; imageAlt = "A happy corgi relaxing on a bed"; found = "day care centers";
+            badgeIcon = "bi-house-heart"; badgeTitle = "Happy days"; badgeText = "Play, rest and care";
+            chipIcons = new[] { "bi-shield-check", "bi-sun", "bi-clock" };
+            chips = new[] { "Safe and caring", "Daytime care, home by evening", "Book by the hour" };
+            ViewData["BodyClass"] = "svc-daycare";
+            break;
+        case "Trainer":
+            title = "Pet trainers near you"; subtitle = "Choose your location to find nearby trainers"; crumb = "Training";
+            image = "svc-training.jpg"; imageAlt = "A poodle giving a high five"; found = "trainers";
+            badgeIcon = "bi-award"; badgeTitle = "Good boy!"; badgeText = "Positive training";
+            chipIcons = new[] { "bi-award", "bi-emoji-smile", "bi-calendar-check" };
+            chips = new[] { "Certified trainers", "Positive methods", "Flexible times" };
+            ViewData["BodyClass"] = "svc-training";
+            break;
+        case "Walker":
+            title = "Dog walkers near you"; subtitle = "Choose your location to find nearby walkers"; crumb = "Walking";
+            image = "svc-walking.jpg"; imageAlt = "A Shiba Inu on a leash at the beach"; found = "dog walkers";
+            badgeIcon = "bi-person-walking"; badgeTitle = "Happy walks"; badgeText = "30 to 60 minutes";
+            chipIcons = new[] { "bi-geo-alt", "bi-clock", "bi-heart" };
+            chips = new[] { "Walkers near you", "Pick the duration", "Trusted and friendly" };
+            ViewData["BodyClass"] = "svc-walking";
+            break;
+    }
+    ViewData["Title"] = title;
+    ViewData["Nav"] = type;          // the active menu item (the layout compares it with "Clinic", "DayCare", ...)
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="ph-inner">
+            <div class="ph-copy">
+                <nav class="ph-crumb" aria-label="Breadcrumb"><a asp-controller="Home" asp-action="Index">Home</a><i class="bi bi-chevron-right"></i><span>@crumb</span></nav>
+                <h1>@title</h1>
+                <p>@subtitle</p>
+                <div class="ph-chips">
+                    @for (int i = 0; i < chips.Length; i++)
+                    {
+                        <span><i class="bi @chipIcons[i]"></i>@chips[i]</span>
+                    }
+                </div>
+            </div>
+            <div class="ph-media">
+                <img src="~/assets/img/@image" alt="@imageAlt">
+                <div class="float-badge"><span class="svc-chip"><i class="bi @badgeIcon"></i></span><span><b>@badgeTitle</b><small>@badgeText</small></span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-4 pt-4">
+    <!-- the filters: a GET form, so the choices go in the URL (/Services?type=Clinic&gov=2&sort=price) -->
+    <form method="get" asp-action="Index" class="mp-card filter-card p-3 mb-3">
+        <input type="hidden" name="type" value="@type" />
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="gov">City</label>
+                <select class="form-select" id="gov" name="gov" onchange="this.form.submit()">
+                    <option value="">All cities</option>
+                    @foreach (var g in governorates!)
+                    {
+                        <option value="@g.Value" selected="@(g.Value == gov.ToString())">@g.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="sort">Sort by</label>
+                <select class="form-select" id="sort" name="sort" onchange="this.form.submit()">
+                    <option value="">Highest rated</option>
+                    <option value="name" selected="@(sort == "name")">Name A-Z</option>
+                    <option value="price" selected="@(sort == "price")">Lowest price</option>
+                </select>
+            </div>
+        </div>
+    </form>
+
+    <div class="small text-primary mb-3 result-count"><i class="bi bi-funnel"></i> @Model.Count @found found</div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-5 text-muted"><i class="bi bi-search fs-1"></i><div class="mt-2">Nothing found for this location.</div></div>
+    }
+
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            <div class="col-md-6">
+                <div class="mp-card provider-card p-3 d-flex align-items-center gap-3">
+                    <span class="mp-thumb @p.ColourClass" style="width:52px;height:52px;font-size:1.4rem;position:relative;overflow:hidden"><i class="bi @p.Icon"></i>@if (p.ImageId != null) { <img class="ph-img" src="@Url.Action("Show", "Images", new { id = p.ImageId })" alt=""> }</span>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <span class="fw-semibold small">@p.BusinessName</span>
+                            @if (p.Specialty != null)
+                            {
+                                <span class="pill pill-blue">@p.Specialty</span>
+                            }
+                        </div>
+                        <div class="text-muted text-xs"><i class="bi bi-geo-alt me-1"></i>@p.Area.Name, @p.Area.Governorate.Name</div>
+                        <div class="text-xs">
+                            <span class="stars"><partial name="_Stars" model="p.AvgRating" /></span>
+                            <strong>@p.AvgRating.ToString("0.0")</strong> <span class="text-muted">(@p.ReviewCount reviews)</span>
+                            · <strong>@p.PriceText</strong>
+                        </div>
+                    </div>
+                    <!-- a visitor who clicks this goes to Log in first ([Authorize]), then comes back here -->
+                    <a class="btn btn-primary btn-sm px-3 flex-shrink-0" asp-action="Book" asp-route-id="@p.ProviderId">Select &amp; book</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

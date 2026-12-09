@@ -1,0 +1,70 @@
+@model AdminProviderViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Add provider";
+    ViewData["AdminNav"] = "Providers";
+    string[] types = ViewBag.Types;
+    string[] typeNames = ViewBag.TypeNames;
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to providers</a>
+<h1 class="h3 mb-1">Add provider</h1>
+<div class="text-muted small mb-4">The basics only. The provider sets their price, description and hours after the first sign-in.</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form asp-action="Create" method="post" class="admin-card">
+            <div class="ac-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="fw-semibold mb-3">Details</div>
+                <div class="mb-3" style="max-width:300px">
+                    <label asp-for="ProviderType" class="form-label"></label>
+                    <select asp-for="ProviderType" class="form-select">
+                        <option value="">Choose...</option>
+                        @for (int i = 0; i < types.Length; i++)
+                        {
+                            <option value="@types[i]">@typeNames[i]</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ProviderType" class="text-danger small"></span>
+                </div>
+                <partial name="_ProviderFields" model="Model" />
+
+                <div class="fw-semibold mb-3 mt-4">Provider account</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">They sign in with it once, then choose their own.</div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary px-4" type="submit">Add provider</button>
+                <a class="btn btn-link" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-4">
+        <div class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-2">What happens next</div>
+                <ol class="small text-muted ps-3 mb-0">
+                    <li class="mb-2">Give the provider the login email and the first password.</li>
+                    <li class="mb-2">On the first sign-in they must choose a new password. Until then the account is "Invited".</li>
+                    <li>They set their price and opening hours. Pet owners can book them once they have a price.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

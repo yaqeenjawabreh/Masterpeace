@@ -1,0 +1,70 @@
+@model List<CommissionRowViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Commissions";
+    ViewData["AdminNav"] = "Commissions";
+    decimal monthTotal = ViewBag.MonthTotal;
+    decimal monthCommission = ViewBag.MonthCommission;
+    decimal paidOut = ViewBag.PaidOut;
+    decimal due = ViewBag.Due;
+    string? type = ViewBag.Type;
+    string[] types = { "Clinic", "DayCare", "Trainer", "Walker" };
+    string[] typeNames = { "Clinics", "Day care", "Trainers", "Walkers" };
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Commissions</h1>
+    <div class="text-muted small">mypet keeps 10% of every completed booking and pays the provider the rest. Send the money outside mypet, then mark it paid here.</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-receipt"></i></span></div><div class="stat-num">@monthTotal.ToString("0.00")</div><div class="small text-muted">Invoiced in @DateTime.Today.ToString("MMMM") (JD)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-percent"></i></span></div><div class="stat-num">@monthCommission.ToString("0.00")</div><div class="small text-muted">mypet commission (10%)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-send-check"></i></span></div><div class="stat-num">@paidOut.ToString("0.00")</div><div class="small text-muted">Paid out to providers</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-hourglass-split"></i></span></div><div class="stat-num">@due.ToString("0.00")</div><div class="small text-muted">Still due to providers</div></div></div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="seg">
+            <a asp-action="Index" class="@(type == null ? "active" : "")">All</a>
+            @for (int i = 0; i < types.Length; i++)
+            {
+                <a asp-action="Index" asp-route-type="@types[i]" class="@(type == types[i] ? "active" : "")">@typeNames[i]</a>
+            }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead><tr><th>Provider</th><th>Invoices</th><th>Invoice total</th><th>Commission (10%)</th><th>Payout to provider</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    string pill = "pill-gray";
+                    string status = "No invoices";
+                    if (r.Invoices > 0 && r.Due == 0) { pill = "pill-green"; status = "Paid"; }
+                    else if (r.Due > 0 && r.Paid > 0) { pill = "pill-blue"; status = "Part paid"; }
+                    else if (r.Due > 0) { pill = "pill-amber"; status = "Due"; }
+
+                    <tr>
+                        <td><div class="ent"><span class="avatar-i tone-2">@r.Provider.Initials</span><div><div class="nm">@r.Provider.BusinessName</div><div class="sb">@r.Provider.ServiceName</div></div></div></td>
+                        <td>@r.Invoices</td>
+                        <td class="text-nowrap">@r.Total.ToString("0.00") JD</td>
+                        <td class="text-nowrap">@r.Commission.ToString("0.00") JD</td>
+                        <td class="text-nowrap"><div class="nm">@r.Payout.ToString("0.00") JD</div>@if (r.Due > 0) {<div class="sb">@r.Due.ToString("0.00") JD due</div>}</td>
+                        <td><span class="pill @pill">@status</span></td>
+                        <td class="text-end">
+                            @if (r.Due > 0)
+                            {
+                                <form asp-action="MarkPaid" asp-route-id="@r.Provider.ProviderId" method="post"
+                                      onsubmit="return confirm('Did you send @r.Due.ToString("0.00") JD to this provider? This cannot be undone.');">
+                                    <button class="btn btn-primary btn-sm" type="submit">Mark paid</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

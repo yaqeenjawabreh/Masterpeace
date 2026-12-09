@@ -1,0 +1,51 @@
+@model List<Article>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Blog";
+    ViewData["AdminNav"] = "Blog";
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Blog</h1><div class="text-muted small">Drafts are hidden; published articles are on the blog.</div></div>
+    <a class="btn btn-primary btn-sm px-3" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New article</a>
+</div>
+
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead><tr><th>Article</th><th>Category</th><th>Author</th><th>Date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="ent">
+                                <span class="mp-thumb @a.ColourClass" style="width:40px;height:40px;position:relative;overflow:hidden">
+                                    <i class="bi @a.Icon"></i>
+                                    @if (a.ImageId != null)
+                                    {
+                                        <img class="ph-img" src="@Url.Action("Show", "Images", new { id = a.ImageId })" alt="">
+                                    }
+                                </span>
+                                <div><div class="nm">@a.Title</div><div class="sb">@a.ReadMinutes min read</div></div>
+                            </div>
+                        </td>
+                        <td>@a.Category</td>
+                        <td>@a.AuthorName</td>
+                        <td class="text-nowrap">@(a.PublishedAt?.ToString("MMM d, yyyy") ?? "-")</td>
+                        <td><span class="pill @(a.Status == "Published" ? "pill-green" : "pill-gray")">@a.Status</span></td>
+                        <td class="text-end text-nowrap">
+                            <form asp-action="TogglePublish" asp-route-id="@a.ArticleId" method="post" class="d-inline">
+                                <button class="btn btn-sm @(a.Status == "Draft" ? "btn-primary" : "btn-outline-secondary")" type="submit">@(a.Status == "Draft" ? "Publish" : "Unpublish")</button>
+                            </form>
+                            <a class="act-btn" asp-action="Edit" asp-route-id="@a.ArticleId" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form asp-action="Delete" asp-route-id="@a.ArticleId" method="post" class="d-inline" onsubmit="return confirm('Delete this article? This cannot be undone.');">
+                                <button class="act-btn" type="submit" title="Delete"><i class="bi bi-trash text-danger"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+    Layout = "_AuthLayout";
+    ViewData["AuthImage"] = "auth-signin-photo.jpg";
+    ViewData["AuthTitle"] = "Welcome back to your pet's happy place";
+    ViewData["AuthText"] = "Book trusted vets near you, anytime. Plus day care, training, walking and a shop for everything your pet needs.";
+}
+
+<h3 class="mb-1">Welcome back</h3>
+<p class="text-muted small mb-4">Log in to continue to your account</p>
+
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <!-- errors that are not about one field, e.g. "Wrong email or password." -->
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-envelope"></i><input asp-for="Email" class="form-control" placeholder="you@example.com" /></div>
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-2">
+        <label asp-for="Password" class="form-label"></label>
+        <div class="input-icon"><i class="bi bi-lock"></i><input asp-for="Password" class="form-control" placeholder="Your password" /></div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center small mb-4">
+        <div class="form-check">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label"></label>
+        </div>
+    </div>
+
+    <button class="btn btn-primary w-100 py-2 mb-4" type="submit">Log in</button>
+    <div class="text-center small">Don't have an account? <a class="fw-semibold" asp-action="Register">Sign up</a></div>
+    <div class="text-center text-muted mt-3 text-xs">Providers and admins: log in here with the email mypet set up for you.</div>
+</form>

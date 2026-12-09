@@ -1,0 +1,64 @@
+@model List<UserProfile>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Users";
+    ViewData["AdminNav"] = "Users";
+    var roles = ViewBag.Roles as Dictionary<string, string>;
+    var bookingOwners = ViewBag.BookingOwners as List<string>;
+    string? role = ViewBag.Role;
+    string? status = ViewBag.Status;
+    string? q = ViewBag.Q;
+    string[] roleNames = { "Owner", "Provider", "Admin" };
+    string[] roleTexts = { "Pet owners", "Providers", "Admins" };
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Users</h1>
+    <div class="text-muted small">Every account on mypet: @Model.Count shown.</div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-status="@status" class="@(role == null ? "active" : "")">All</a>
+                @for (int i = 0; i < roleNames.Length; i++)
+                {
+                    <a asp-action="Index" asp-route-role="@roleNames[i]" asp-route-status="@status" class="@(role == roleNames[i] ? "active" : "")">@roleTexts[i]</a>
+                }
+            </div>
+            <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="role" value="@role" />
+                <select class="form-select form-select-sm" name="status" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Any status</option>
+                    <option selected="@(status == "Active")">Active</option>
+                    <option selected="@(status == "Invited")">Invited</option>
+                    <option selected="@(status == "Suspended")">Suspended</option>
+                </select>
+                <div class="tb-search"><i class="bi bi-search"></i><input class="form-control" type="search" name="q" value="@q" placeholder="Name, email or phone..."></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead><tr><th>User</th><th>Role</th><th>City</th><th>Joined</th><th>Bookings</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    string r = roles!.ContainsKey(u.UserId) ? roles[u.UserId] : "-";
+                    int bookings = bookingOwners!.Count(id => id == u.UserId);
+                    <tr>
+                        <td><div class="ent"><span class="avatar-i tone-1">@u.Initials</span><div><div class="nm">@u.FullName</div><div class="sb">@u.User?.Email</div></div></div></td>
+                        <td>@r</td>
+                        <td>@(u.Governorate?.Name ?? "-")</td>
+                        <td class="text-nowrap">@u.CreatedAt.ToString("MMM d, yyyy")</td>
+                        <td>@(r == "Owner" ? bookings.ToString() : "-")</td>
+                        <td><span class="pill @(u.Status == "Active" ? "pill-green" : u.Status == "Invited" ? "pill-amber" : "pill-red")">@u.Status</span></td>
+                        <td class="text-end"><a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@u.UserId">Open</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

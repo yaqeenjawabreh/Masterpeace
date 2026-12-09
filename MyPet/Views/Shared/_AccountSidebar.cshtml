@@ -1,0 +1,23 @@
+@{
+    // The side menu of the "My ..." pages. The page says which item is active: ViewData["AccountNav"] = "Orders".
+    // The controller can send the name: ViewBag.FullName (otherwise the e-mail is shown).
+    string active = ViewData["AccountNav"]?.ToString() ?? "";
+    string name = ViewBag.FullName ?? User.Identity?.Name ?? "";
+}
+<div class="acct-card">
+    <div class="text-center mb-3">
+        <div class="acct-avatar">@(name.Length > 0 ? name.Substring(0, 1).ToUpper() : "?")</div>
+        <div class="fw-semibold small">@name</div>
+        <div class="text-muted text-xs">@User.Identity?.Name</div>
+    </div>
+    <a class="acc-link @(active == "Account" ? "active" : "")" asp-controller="MyAccount" asp-action="Index"><i class="bi bi-person"></i>My account</a>
+    <a class="acc-link @(active == "Bookings" ? "active" : "")" asp-controller="MyBookings" asp-action="Index"><i class="bi bi-calendar-event"></i>My bookings</a>
+    <a class="acc-link @(active == "Adoptions" ? "active" : "")" asp-controller="MyAdoptions" asp-action="Index"><i class="bi bi-house-heart"></i>My adoptions</a>
+    <a class="acc-link @(active == "Messages" ? "active" : "")" asp-controller="Messages" asp-action="Index"><i class="bi bi-chat-dots"></i>Messages</a>
+    <a class="acc-link @(active == "Orders" ? "active" : "")" asp-controller="MyOrders" asp-action="Index"><i class="bi bi-box-seam"></i>My orders</a>
+    <a class="acc-link @(active == "Pets" ? "active" : "")" asp-controller="MyPets" asp-action="Index"><i class="bi bi-heart"></i>My pets</a>
+    <a class="acc-link @(active == "Feedback" ? "active" : "")" asp-controller="Feedback" asp-action="Index"><i class="bi bi-chat-heart"></i>Share feedback</a>
+    <form asp-controller="Account" asp-action="Logout" method="post">
+        <button type="submit" class="acc-link mt-2 border-0 bg-transparent w-100 text-start"><i class="bi bi-box-arrow-right"></i>Log out</button>
+    </form>
+</div>

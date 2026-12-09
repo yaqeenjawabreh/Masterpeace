@@ -1,0 +1,112 @@
+/* Styles shared by the provider dashboards, on top of admin.css. Colours come from tokens.css.
+   <body class="admin-body provider-body svc-clinic"> gives each provider type its service colour. */
+
+.provider-body .admin-nav a {
+  --nav-soft: var(--svc-soft);
+  --nav-ink: var(--svc-ink);
+}
+
+/* ---------- Top bar: the business that is signed in ---------- */
+
+.top-biz {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+}
+
+.top-biz .svc-chip {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 1.1rem;
+}
+
+.top-biz .nm {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Availability: weekly hours ---------- */
+
+.hours-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .4rem .75rem;
+  padding: .55rem 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.hours-row:last-child {
+  border-bottom: 0;
+}
+
+.hours-row .form-check {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.hours-row .invalid-feedback {
+  grid-column: 2 / -1;
+}
+
+/* ---------- Availability: days off ---------- */
+
+.days-off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days-off li {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .35rem .3rem .85rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-sky-50);
+  color: var(--color-ink);
+  font-size: .88rem;
+  font-weight: var(--fw-semibold);
+}
+
+.days-off button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: .72rem;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.days-off button:hover {
+  background: var(--svc-clinic-soft);
+  color: var(--svc-clinic-ink);
+}
+
+@media (max-width: 575.98px) {
+  .hours-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hours-row .form-check,
+  .hours-row .invalid-feedback {
+    grid-column: 1 / -1;
+  }
+
+  .hours-row > span {
+    display: none;
+  }
+}

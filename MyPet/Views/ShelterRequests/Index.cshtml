@@ -1,0 +1,154 @@
+@model List<AdoptionRequest>
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Adoption requests";
+    ViewData["ProviderNav"] = "Requests";
+
+    var customers = ViewBag.Customers as List<UserProfile>;
+    string[] declineReasons = ViewBag.DeclineReasons;
+    string tab = ViewBag.Tab;
+    DateTime now = DateTime.Now;
+
+    // the 4 tabs: the value in the URL and the text
+    string[] tabValues = { "new", "visits", "closed", "all" };
+    string[] tabTexts = { "New", "Visits", "Closed", "All" };
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Adoption requests</h1>
+    <div class="text-muted small">Review the requests and arrange visits. You decide who adopts. Adoption is free.</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-amber"><i class="bi bi-envelope-heart"></i></span></div><div class="stat-num">@ViewBag.NewCount</div><div class="small text-muted">Requests to review</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-blue"><i class="bi bi-calendar-check"></i></span></div><div class="stat-num">@ViewBag.VisitCount</div><div class="small text-muted">Visits booked</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-green"><i class="bi bi-balloon-heart"></i></span></div><div class="stat-num">@ViewBag.AdoptedThisMonth</div><div class="small text-muted">Adopted this month</div></div></div>
+    <div class="col-6 col-xl-3"><div class="stat-card"><div class="mb-3"><span class="tile t-purple"><i class="bi bi-house-heart"></i></span></div><div class="stat-num">@ViewBag.PetsAvailable</div><div class="small text-muted">Pets available</div></div></div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="seg">
+            @for (int i = 0; i < tabValues.Length; i++)
+            {
+                <a asp-action="Index" asp-route-tab="@tabValues[i]" class="@(tab == tabValues[i] ? "active" : "")">@tabTexts[i]</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4 text-muted small">Nothing here.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Family</th><th>Pet</th><th>Their message</th><th>Date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == r.UserId);
+
+                        string pill = "pill-amber";
+                        string statusText = "To review";
+                        if (r.Status == "Approved") { pill = "pill-blue"; statusText = "Visit booked"; }
+                        if (r.Status == "Adopted") { pill = "pill-green"; statusText = "Adopted"; }
+                        if (r.Status == "Declined") { pill = "pill-red"; statusText = "Declined"; }
+                        if (r.Status == "Withdrawn") { pill = "pill-gray"; statusText = "Withdrawn"; }
+
+                        <tr>
+                            <td><div class="ent"><span class="avatar-i tone-2">@(c?.Initials ?? "?")</span><div><div class="nm">@(c?.FullName ?? "Family")</div><div class="sb">@r.User?.Email · @r.User?.PhoneNumber</div></div></div></td>
+                            <td><div class="nm">@r.ShelterPet.Name (@r.ShelterPet.PetType)</div><div class="sb">@r.ShelterPet.AgeText</div></td>
+                            <td class="small text-muted" style="max-width:260px">@(r.Message ?? "-")</td>
+                            <td class="text-nowrap">
+                                @if (r.VisitAt != null)
+                                {
+                                    <div class="nm">Visit @r.VisitAt.Value.ToString("MMM d · h:mm tt")</div>
+                                }
+                                <div class="sb">Sent @r.RequestedAt.ToString("MMM d")</div>
+                            </td>
+                            <td>
+                                <span class="pill @pill">@statusText</span>
+                                @if (r.CloseReason != null)
+                                {
+                                    <div class="sb" style="max-width:200px">@r.CloseReason</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (r.Status == "Pending")
+                                {
+                                    <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#approve-@r.RequestId">Approve</button>
+                                    <button class="act-btn" type="button" data-bs-toggle="modal" data-bs-target="#decline-@r.RequestId" title="Decline" aria-label="Decline"><i class="bi bi-x-lg text-danger"></i></button>
+                                }
+                                else if (r.Status == "Approved" && r.VisitAt <= now)
+                                {
+                                    <form asp-action="Complete" asp-route-id="@r.RequestId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Did @r.ShelterPet.Name go home with this family? Other open requests for @r.ShelterPet.Name will be declined.');">
+                                        <button class="btn btn-primary btn-sm" type="submit">Adopted</button>
+                                    </form>
+                                }
+                                else if (r.Status == "Approved")
+                                {
+                                    <span class="small text-muted">After the visit</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- the modals of the requests to review: Approve (the visit time) and Decline (the reason) -->
+@foreach (var r in Model)
+{
+    if (r.Status == "Pending")
+    {
+        <div class="modal fade" id="approve-@r.RequestId" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius:1rem">
+                    <form asp-action="Approve" asp-route-id="@r.RequestId" method="post">
+                        <div class="modal-body p-4">
+                            <h2 class="h5 mb-1">Set the visit time</h2>
+                            <p class="small text-muted mb-3">The family comes to meet @r.ShelterPet.Name for about 30 minutes. Until then @r.ShelterPet.Name is on hold.</p>
+                            <label class="form-label" for="visit-@r.RequestId">Date and time</label>
+                            <input class="form-control mb-3" id="visit-@r.RequestId" name="visitAt" type="datetime-local" min="@now.ToString("yyyy-MM-ddTHH:mm")" required>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary flex-fill" type="button" data-bs-dismiss="modal">Back</button>
+                                <button class="btn btn-primary flex-fill" type="submit">Approve</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="decline-@r.RequestId" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius:1rem">
+                    <form asp-action="Decline" asp-route-id="@r.RequestId" method="post">
+                        <div class="modal-body p-4">
+                            <h2 class="h5 mb-1">Decline this request?</h2>
+                            <p class="small text-muted mb-3">If you decline, tell the family why. They see it on My adoptions.</p>
+                            <label class="form-label" for="reason-@r.RequestId">Reason</label>
+                            <select class="form-select mb-3" id="reason-@r.RequestId" name="reason">
+                                @foreach (var reason in declineReasons)
+                                {
+                                    <option>@reason</option>
+                                }
+                            </select>
+                            <label class="form-label" for="note-@r.RequestId">A few words for the family <span class="text-muted">(optional)</span></label>
+                            <input class="form-control mb-3" id="note-@r.RequestId" name="note" maxlength="150" placeholder="e.g. Coco is shy and has not met dogs yet">
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary flex-fill" type="button" data-bs-dismiss="modal">Back</button>
+                                <button class="btn btn-danger flex-fill" type="submit">Decline</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}

@@ -1,0 +1,62 @@
+@model Booking
+@{
+    string type = Model.Provider.ProviderType;
+    ViewData["Title"] = "Booking confirmed";
+    ViewData["Nav"] = type;
+    ViewData["BodyClass"] = "svc-" + Model.Provider.ColourClass.Replace("c-", "");
+
+    // "Rocky's appointment at Hope Veterinary Clinic has been scheduled."
+    string what = "appointment";
+    if (type == "DayCare") { what = "day care"; }
+    if (type == "Trainer") { what = "training session"; }
+    if (type == "Walker") { what = "walk"; }
+
+    // the time: day care shows drop-off - pick-up, the others the start time
+    string time = Model.StartTime.ToString("h:mm tt");
+    if (type == "DayCare" && Model.EndTime != null)
+    {
+        time = Model.StartTime.ToString("h:mm tt") + " - " + Model.EndTime.Value.ToString("h:mm tt");
+    }
+}
+
+<div class="container py-5" style="max-width:560px">
+    <div class="mp-card text-center p-4 p-md-5 card-elevated" style="height:auto">
+        <div class="confirm-circle mb-3"><i class="bi bi-check-lg"></i></div>
+        <h1 class="h4">Booking confirmed!</h1>
+        <p class="text-muted small">@Model.Pet.Name's @what with @Model.Provider.BusinessName has been scheduled.</p>
+
+        <div class="summary-box text-start my-4">
+            <div class="row-line"><span>Booking</span><strong>#@Model.BookingId</strong></div>
+            <div class="row-line"><span>@Model.Provider.ServiceName</span><strong>@Model.Provider.BusinessName</strong></div>
+            <div class="row-line"><span>Pet</span><strong>@Model.Pet.Name</strong></div>
+
+            @if (Model.Reason != null)
+            {
+                <div class="row-line"><span>Reason</span><strong>@Model.Reason</strong></div>
+            }
+            @if (Model.SessionType != null)
+            {
+                <div class="row-line"><span>Session</span><strong>@Model.SessionType</strong></div>
+            }
+            @if (Model.Hours != null)
+            {
+                <div class="row-line"><span>Hours</span><strong>@Model.Hours</strong></div>
+            }
+            @if (type == "Walker")
+            {
+                <div class="row-line"><span>Duration</span><strong>@Model.DurationMinutes minutes</strong></div>
+                <div class="row-line"><span>Pickup</span><strong>@Model.PickupAddress</strong></div>
+            }
+
+            <div class="row-line"><span>Date &amp; time</span><strong>@Model.BookingDate.ToString("ddd, MMM d") · @time</strong></div>
+            <div class="row-line"><span>Payment</span><strong>Paid by card ending @Model.CardLast4</strong></div>
+            <div class="total"><span>Total</span><span class="price">@Model.TotalPrice.ToString("0.##") JD</span></div>
+        </div>
+
+        <div class="small text-start mb-4 p-3 rounded-3 notice-success">
+            <i class="bi bi-bell me-2"></i>Your booking is confirmed and paid. If it is cancelled, the money goes back to your card.
+        </div>
+        <a class="btn btn-primary btn-sm px-3" asp-controller="MyBookings" asp-action="Index">View my bookings</a>
+        <a class="btn btn-outline-primary btn-sm px-3 ms-1" asp-controller="Home" asp-action="Index">Back to home</a>
+    </div>
+</div>

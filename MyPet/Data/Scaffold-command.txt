@@ -1,0 +1,20 @@
+Database First: how the Models were made from MyPetDB
+=====================================================
+
+Visual Studio > Tools > NuGet Package Manager > Package Manager Console:
+
+Scaffold-DbContext "Name=ConnectionStrings:DefaultConnection" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Context ApplicationDbContext -ContextDir Data -ContextNamespace MyPet.Data -NoOnConfiguring -Force -Tables Governorates, Areas, UserProfiles, Providers, ProviderHours, ProviderDaysOff, Pets, Bookings, BookingStatusLog, Conversations, Messages, ShelterPets, Vaccines, ShelterPetVaccinations, AdoptionRequests, Categories, Products, ProductOptions, ProductSpecs, Orders, OrderItems, Wishlist, Reviews, ProductReviews, Articles, AIReports, CartItems, Images
+
+(the same with the .NET CLI, in the MyPet folder:
+ dotnet ef dbcontext scaffold "Name=ConnectionStrings:DefaultConnection" Microsoft.EntityFrameworkCore.SqlServer --output-dir Models --context ApplicationDbContext --context-dir Data --context-namespace MyPet.Data --namespace MyPet.Models --no-onconfiguring --force --table Governorates --table Areas ... one --table per table)
+
+- The 7 AspNet* tables are NOT in the list: Identity has its own classes for them (IdentityUser, IdentityRole).
+- Only run it again when a table changes in database/01_create_mypet_database.sql (after running that file).
+- -Force overwrites Models/*.cs (except the ones it did not make) and Data/ApplicationDbContext.cs. After it, in
+  Data/ApplicationDbContext.cs make these two changes again:
+    1) public partial class ApplicationDbContext : IdentityDbContext      (instead of : DbContext)
+       and add: using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+    2) base.OnModelCreating(modelBuilder);   as the first line of OnModelCreating
+- Never overwritten: Models/IdentityUserLinks.cs (the IdentityUser navigations) and Data/ApplicationDbContext.Identity.cs
+  (their relationships with the Fluent API).
+- Never run Add-Migration / Update-Database: the database is made by the SQL file (Database First).

@@ -1,0 +1,42 @@
+@model Review
+@{
+    ViewData["Title"] = "Thank you";
+
+    // the topic as people read it
+    string topic = Model.ServiceType;
+    if (topic == "DayCare") { topic = "Day care"; }
+    if (topic == "Website") { topic = "The website"; }
+    if (topic == "Shop") { topic = "The shop"; }
+}
+
+<div class="container py-5" style="max-width:560px">
+    <div class="mp-card text-center p-4 p-md-5 card-elevated" style="height:auto">
+        <div class="confirm-circle mb-3"><i class="bi bi-chat-heart"></i></div>
+        <h1 class="h4">Thank you for your feedback!</h1>
+        <p class="text-muted small">We received your review. It helps other pet owners and helps us improve mypet.</p>
+
+        <div class="summary-box text-start my-4">
+            <div class="row-line">
+                <span>Rating</span>
+                <strong class="stars">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <i class="bi @(i <= Model.Rating ? "bi-star-fill" : "bi-star")"></i>
+                    }
+                </strong>
+            </div>
+            <div class="row-line"><span>Topic</span><strong>@topic</strong></div>
+            @if (Model.Provider != null)
+            {
+                <div class="row-line"><span>About</span><strong>@Model.Provider.BusinessName</strong></div>
+            }
+            <div class="row-line mb-0"><span>Status</span><span class="pill pill-green">Received</span></div>
+        </div>
+
+        <a class="btn btn-primary btn-sm px-3" asp-controller="Home" asp-action="Index">Back to home</a>
+        @if (Model.Provider != null)
+        {
+            <a class="btn btn-outline-primary btn-sm px-3 ms-1" asp-controller="MyBookings" asp-action="Index" asp-route-tab="past">Back to my bookings</a>
+        }
+    </div>
+</div>

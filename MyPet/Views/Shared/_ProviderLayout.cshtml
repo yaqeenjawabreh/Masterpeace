@@ -1,0 +1,106 @@
+@{
+    // The layout of the provider pages (a second layout, like _AuthLayout). Each action sets ViewBag.Provider,
+    // and each view says which menu item is active: ViewData["ProviderNav"] = "Appointments".
+    var provider = ViewBag.Provider as Provider;
+    string nav = ViewData["ProviderNav"]?.ToString() ?? "";
+    string type = provider!.ProviderType;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | mypet for providers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- the dashboard design from the front-end: admin.css + provider.css -->
+    <link rel="stylesheet" href="~/assets/css/tokens.css" />
+    <link rel="stylesheet" href="~/assets/css/base.css" />
+    <link rel="stylesheet" href="~/assets/css/admin.css" />
+    <link rel="stylesheet" href="~/assets/css/admin/dashboard.css" />
+    <link rel="stylesheet" href="~/assets/css/provider.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin-body provider-body @("svc-" + provider.ColourClass.Replace("c-", ""))">
+    <div class="admin-shell">
+        <!-- the side menu: the pages depend on the type of provider -->
+        <aside class="admin-side">
+            <a class="mp-brand" asp-controller="ProviderDashboard" asp-action="Index"><span class="mp-logo"><partial name="_PawIcon" /></span><span class="mp-word">mypet<small>pet care</small></span></a>
+            <nav class="admin-nav">
+                <a asp-controller="ProviderDashboard" asp-action="Index" class="@(nav == "Dashboard" ? "active" : "")"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+                @if (type == "Shelter")
+                {
+                    <a asp-controller="ShelterRequests" asp-action="Index" class="@(nav == "Requests" ? "active" : "")"><i class="bi bi-calendar-check"></i>Adoption requests</a>
+                    <a asp-controller="ShelterPets" asp-action="Index" class="@(nav == "Pets" ? "active" : "")"><i class="bi bi-house-heart"></i>Our pets</a>
+                }
+                else
+                {
+                    <a asp-controller="ProviderAppointments" asp-action="Index" class="@(nav == "Appointments" ? "active" : "")"><i class="bi bi-calendar-check"></i>Appointments</a>
+                }
+                @if (type == "Walker")
+                {
+                    <a asp-controller="ProviderMessages" asp-action="Index" class="@(nav == "Messages" ? "active" : "")"><i class="bi bi-chat-dots"></i>Messages</a>
+                }
+                <a asp-controller="ProviderAvailability" asp-action="Index" class="@(nav == "Availability" ? "active" : "")"><i class="bi bi-clock"></i>Availability</a>
+                @if (type != "Shelter")
+                {
+                    <a asp-controller="ProviderEarnings" asp-action="Index" class="@(nav == "Earnings" ? "active" : "")"><i class="bi bi-cash-stack"></i>Earnings</a>
+                }
+                <a asp-controller="ProviderProfile" asp-action="Index" class="@(nav == "Profile" ? "active" : "")"><i class="bi bi-person"></i>Profile</a>
+            </nav>
+            <div class="admin-foot">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="adm-av">@provider.Initials</span>
+                    <div><div class="small">@provider.BusinessName</div><div class="text-xs">@User.Identity?.Name</div></div>
+                </div>
+                <!-- log out is a POST (the form tag helper adds the anti-forgery token) -->
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="logout border-0 bg-transparent p-0"><i class="bi bi-box-arrow-right"></i>Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <!-- on a phone the side menu is hidden: this button shows it -->
+                <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" onclick="document.querySelector('.admin-side').classList.toggle('open')" aria-label="Menu"><i class="bi bi-list"></i></button>
+                <div class="top-biz">
+                    <span class="svc-chip"><i class="bi @provider.Icon"></i></span>
+                    <div class="d-none d-sm-block" style="min-width:0"><div class="nm">@provider.BusinessName</div><div class="text-muted text-xs">@(type == "Shelter" ? "Shelter" : provider.ServiceName) account</div></div>
+                </div>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <a class="small text-nowrap" asp-controller="Home" asp-action="Index" target="_blank"><i class="bi bi-box-arrow-up-right me-1"></i>See the website</a>
+                    <span class="admin-vr"></span>
+                    <span class="adm-av light">@provider.Initials</span>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                @if (TempData["Msg"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @TempData["Msg"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

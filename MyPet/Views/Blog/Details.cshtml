@@ -1,0 +1,90 @@
+@model Article
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Nav"] = "Blog";
+    ViewData["BodyClass"] = "svc-blog";
+    var related = ViewBag.Related as List<Article>;
+
+    // the text: one paragraph per line; a line that starts with "## " is a sub-heading
+    string[] lines = Model.Content.Split('\n');
+}
+
+<div class="container py-4" style="max-width:1100px">
+    <a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to blog</a>
+
+    <div class="mb-2"><span class="pill pill-cat">@Model.Category</span> <span class="text-muted small ms-1">@Model.PublishedAt?.ToString("MMM d, yyyy") · @Model.ReadMinutes min read</span></div>
+    <h1 class="display-6 fw-bold mb-3">@Model.Title</h1>
+
+    <div class="mp-card mb-4" style="height:auto">
+        <div class="mp-card-img @Model.ColourClass" style="height:300px;font-size:5rem">
+            <i class="bi @Model.Icon"></i>
+            @if (Model.ImageId != null)
+            {
+                <img class="ph-img" src="@Url.Action("Show", "Images", new { id = Model.ImageId })" alt="">
+            }
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8 article-body">
+            @if (Model.Summary != null)
+            {
+                <p class="lead">@Model.Summary</p>
+            }
+            @foreach (var line in lines)
+            {
+                string text = line.Trim();
+                if (text == "")
+                {
+                    continue;                       // skip empty lines
+                }
+                if (text.StartsWith("## "))
+                {
+                    <h2 class="h5 mt-4">@text.Substring(3)</h2>
+                }
+                else
+                {
+                    <p>@text</p>
+                }
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="mp-card p-3 mb-3" style="height:auto">
+                <div class="text-muted text-xs">Written by</div>
+                <div class="d-flex align-items-center gap-2 my-2">
+                    <span class="mp-thumb c-adoption" style="width:38px;height:38px"><partial name="_PawIcon" /></span>
+                    <div>
+                        <div class="small fw-semibold">@Model.AuthorName</div>
+                        <div class="text-muted text-xs">@(Model.AuthorName == "mypet Team" ? "Pet care writers" : "Guest writer")</div>
+                    </div>
+                </div>
+                <div class="text-muted text-xs">Sharing tips to help your pets live happier, healthier lives.</div>
+            </div>
+
+            @if (related!.Count > 0)
+            {
+                <div class="mp-card p-3 mb-3" style="height:auto">
+                    <div class="small fw-semibold mb-3">Related articles</div>
+                    @foreach (var r in related)
+                    {
+                        <a asp-action="Details" asp-route-id="@r.Slug" class="d-flex gap-3 align-items-center text-dark mb-3">
+                            <span class="mp-thumb @r.ColourClass" style="width:52px;height:52px;position:relative;overflow:hidden">
+                                <i class="bi @r.Icon"></i>
+                                @if (r.ImageId != null)
+                                {
+                                    <img class="ph-img" src="@Url.Action("Show", "Images", new { id = r.ImageId })" alt="" loading="lazy">
+                                }
+                            </span>
+                            <div>
+                                <div class="small fw-medium">@r.Title</div>
+                                <div class="text-muted text-xs">@r.PublishedAt?.ToString("MMM d, yyyy")</div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            <a class="btn btn-outline-primary w-100" asp-action="Index">See all articles</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,57 @@
+@model Aireport
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Report";
+    ViewData["AdminNav"] = "AI reports";
+
+    // the report is Markdown: "# " a title, "## " a section, "- " a point, any other line a paragraph
+    string[] lines = Model.Content.Split('\n');
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to reports</a>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="admin-card">
+            <div class="ac-body">
+                @foreach (var line in lines)
+                {
+                    string text = line.Trim();
+                    if (text == "")
+                    {
+                        continue;
+                    }
+                    if (text.StartsWith("## "))
+                    {
+                        <h3 class="h6 mt-4 mb-2">@text.Substring(3)</h3>
+                    }
+                    else if (text.StartsWith("# "))
+                    {
+                        <h2 class="h4 mb-2">@text.Substring(2)</h2>
+                    }
+                    else if (text.StartsWith("- "))
+                    {
+                        <div class="d-flex gap-2 small mb-1"><span class="text-muted">•</span><span>@text.Substring(2)</span></div>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-2">@text</p>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="admin-card">
+            <div class="ac-body">
+                <div class="fw-semibold mb-3">About this report</div>
+                <div class="kv"><span>Report</span><strong class="fw-medium text-end">@ViewBag.TypeName</strong></div>
+                <div class="kv"><span>Month</span><strong class="fw-medium">@Model.PeriodMonth.ToString("MMMM yyyy")</strong></div>
+                @if (Model.Provider != null) { <div class="kv"><span>Provider</span><strong class="fw-medium text-end">@Model.Provider.BusinessName</strong></div> }
+                <div class="kv"><span>Written by</span><strong class="fw-medium">@(Model.WrittenBy == "AI" ? "AI (" + Model.Model + ")" : "Template")</strong></div>
+                <div class="kv"><span>Saved</span><strong class="fw-medium">@Model.CreatedAt.ToString("MMM d, yyyy h:mm tt")</strong></div>
+                @if (Model.AdminNotes != null) { <div class="kv"><span>Note</span><strong class="fw-medium text-end">@Model.AdminNotes</strong></div> }
+            </div>
+        </div>
+    </div>
+</div>

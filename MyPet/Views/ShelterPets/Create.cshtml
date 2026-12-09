@@ -1,0 +1,21 @@
+@model ShelterPetViewModel
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Add a pet";
+    ViewData["ProviderNav"] = "Pets";
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to our pets</a>
+<h1 class="h3 mb-1">Add a pet</h1>
+<div class="text-muted small mb-4">The pet appears on the adoption page as soon as you save. Add the vaccination record on the next page.</div>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" style="max-width:900px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+    <partial name="_PetFields" model="Model" />
+    <button class="btn btn-primary px-4" type="submit">Add pet</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

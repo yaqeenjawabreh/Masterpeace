@@ -1,0 +1,24 @@
+@model ProductViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Edit product";
+    ViewData["AdminNav"] = "Products";
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to products</a>
+<h1 class="h3 mb-1">Edit @Model.Name</h1>
+<div class="text-muted small mb-4">
+    Rating @ViewBag.Rating (from the customers' reviews).
+    <a asp-controller="Products" asp-action="Details" asp-route-id="@ViewBag.ProductId" target="_blank">See the product page</a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@ViewBag.ProductId" method="post" enctype="multipart/form-data" style="max-width:960px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+    <partial name="_ProductFields" model="Model" />
+    <button class="btn btn-primary px-4" type="submit">Save changes</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

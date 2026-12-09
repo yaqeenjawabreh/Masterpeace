@@ -1,0 +1,157 @@
+@model List<Booking>
+@{
+    Layout = "_ProviderLayout";
+    ViewData["Title"] = "Messages";
+    ViewData["ProviderNav"] = "Messages";
+
+    Booking? current = ViewBag.Current;
+    var customers = ViewBag.Customers as List<UserProfile>;
+    string userId = ViewBag.UserId;
+    bool chatOpened = ViewBag.ChatOpened;
+    DateTime today = DateTime.Today;
+
+    // quick answers for the walker (a click puts the text in the box)
+    string[] quick = { "On my way!", "I'm at the gate", "All good, back home now", "Thanks for the details" };
+
+    // has the open walk started / finished? (look for the event lines in its chat)
+    bool started = false;
+    bool finished = false;
+    if (current != null && current.Conversation != null)
+    {
+        foreach (var m in current.Conversation.Messages)
+        {
+            if (m.Kind == "Event" && m.Body!.StartsWith("Walk started")) { started = true; }
+            if (m.Kind == "Event" && m.Body!.StartsWith("Walk finished")) { finished = true; }
+        }
+    }
+}
+
+<div class="mb-3">
+    <h1 class="h3 mb-1">Messages</h1>
+    <div class="text-muted small">Chat with the owners about pick-up and the walk. Every chat belongs to a walking booking.</div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="admin-card"><div class="ac-body text-center text-muted py-5"><i class="bi bi-chat-dots fs-1"></i><div class="mt-2">No walks booked yet.</div></div></div>
+}
+else
+{
+    <div class="chat-app @(chatOpened ? "has-thread" : "")">
+        <!-- one chat per walk -->
+        <aside class="chat-list">
+            <div class="chat-list-head">
+                <div class="fw-semibold text-dark">Messages</div>
+                <div class="text-xs text-muted">Chats with your customers</div>
+            </div>
+            <div class="chat-items">
+                @foreach (var b in Model)
+                {
+                    var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                    Message? last = null;
+                    int unread = 0;
+                    if (b.Conversation != null)
+                    {
+                        foreach (var m in b.Conversation.Messages)
+                        {
+                            if (last == null || m.MessageId > last.MessageId) { last = m; }
+                            if (m.SenderUserId != null && m.SenderUserId != userId && m.ReadAt == null) { unread++; }
+                        }
+                    }
+                    string preview = last == null ? "No messages yet" : (last.SenderUserId == userId ? "You: " : "") + (last.Kind == "Photo" ? "Photo" : last.Body);
+
+                    <a class="chat-item text-decoration-none @(current != null && current.BookingId == b.BookingId ? "active" : "")" asp-action="Index" asp-route-id="@b.BookingId">
+                        <span class="chat-av c-walking">@(c?.Initials ?? "?")</span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="d-flex justify-content-between gap-2"><strong>@(c?.FullName ?? "Customer")</strong><span class="text-xs text-muted flex-shrink-0">@b.BookingDate.ToString("MMM d")</span></span>
+                            <span class="d-flex justify-content-between gap-2">
+                                <span class="chat-prev">@preview</span>
+                                @if (unread > 0)
+                                {
+                                    <span class="chat-unread">@unread</span>
+                                }
+                            </span>
+                            <span class="chat-pet"><i class="bi bi-person-walking me-1"></i>@b.Pet.Name · @b.StartTime.ToString("h:mm tt")</span>
+                        </span>
+                    </a>
+                }
+            </div>
+        </aside>
+
+        <section class="chat-thread">
+            @if (current != null)
+            {
+                var owner = customers!.FirstOrDefault(u => u.UserId == current.Pet.OwnerId);
+
+                <header class="chat-head">
+                    <a class="chat-back" asp-action="Index" aria-label="Back to conversations"><i class="bi bi-arrow-left"></i></a>
+                    <span class="chat-av c-walking">@(owner?.Initials ?? "?")</span>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-semibold text-dark text-truncate">@(owner?.FullName ?? "Customer")</div>
+                        <div class="text-xs text-muted text-truncate">Pick-up: @current.PickupAddress</div>
+                    </div>
+                    <a class="btn btn-sm btn-outline-primary d-none d-sm-inline-flex" asp-controller="ProviderAppointments" asp-action="Index">Appointments</a>
+                </header>
+
+                <div class="chat-booking">
+                    <span class="mp-thumb c-walking"><i class="bi bi-person-walking"></i></span>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="small fw-semibold text-dark">Walk · @current.Pet.Name · @current.DurationMinutes minutes</div>
+                        <div class="text-xs text-muted">@current.BookingDate.ToString("ddd, MMM d") · @current.StartTime.ToString("h:mm tt")</div>
+                    </div>
+                    <span class="pill @(current.Status == "Completed" ? "pill-gray" : "pill-green")">@current.Status</span>
+
+                    <!-- Start walk on the day of the walk, then Finish walk: each writes a line the owner sees -->
+                    @if (current.Status == "Confirmed" && current.BookingDate == DateOnly.FromDateTime(today) && !started)
+                    {
+                        <form asp-action="StartWalk" asp-route-id="@current.BookingId" method="post"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-play-fill me-1"></i>Start walk</button></form>
+                    }
+                    @if (started && !finished)
+                    {
+                        <form asp-action="FinishWalk" asp-route-id="@current.BookingId" method="post"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-flag-fill me-1"></i>Finish walk</button></form>
+                    }
+                </div>
+
+                <div class="chat-log" id="chatLog">
+                    @if (current.Conversation == null || current.Conversation.Messages.Count == 0)
+                    {
+                        <div class="chat-empty"><i class="bi bi-chat-dots"></i><div>No messages yet. Say hi and ask where to pick @current.Pet.Name up.</div></div>
+                    }
+                    else
+                    {
+                        <partial name="_ChatLog" model="current.Conversation.Messages.ToList()" />
+                    }
+                </div>
+
+                <div class="chat-quick">
+                    @foreach (var q in quick)
+                    {
+                        <button type="button" class="chat-chip" onclick="document.getElementById('body').value = this.textContent;">@q</button>
+                    }
+                </div>
+                <form class="chat-form" asp-action="Send" asp-route-id="@current.BookingId" method="post" enctype="multipart/form-data">
+                        <!-- a photo to send (saved in the database); a line of JavaScript shows its name in the box -->
+                        <label class="chat-attach" title="Send a photo">
+                            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden
+                                   onchange="document.getElementById('body').placeholder = this.files.length ? 'Photo: ' + this.files[0].name + ' (add a text if you like)' : 'Write a message';" />
+                            <i class="bi bi-image"></i><span class="visually-hidden">Send a photo</span>
+                        </label>
+                    <label class="visually-hidden" for="body">Message</label>
+                    <textarea id="body" name="body" rows="1" maxlength="1000" placeholder="Write a message…"></textarea>
+                    <button type="submit" class="chat-send" aria-label="Send"><i class="bi bi-send-fill"></i></button>
+                </form>
+                <div class="chat-safe"><i class="bi bi-shield-lock me-1"></i>Keep chats on mypet. Customers pay online, so never ask for cash.</div>
+            }
+        </section>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // show the newest messages: scroll the chat to the bottom
+        var chatLog = document.getElementById('chatLog');
+        if (chatLog) {
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+    </script>
+}

@@ -1,0 +1,85 @@
+@{
+    // The layout of the admin pages (a third layout). Each view says which menu item is active:
+    // ViewData["AdminNav"] = "Providers".
+    string nav = ViewData["AdminNav"]?.ToString() ?? "";
+
+    // the menu: the controller, the icon and the text of each item
+    string[] controllers = { "AdminDashboard", "AdminProviders", "AdminUsers", "AdminBookings", "AdminAdoptions", "AdminOrders", "AdminCommissions", "AdminReports", "AdminReviews", "AdminProducts", "AdminBlog" };
+    string[] icons = { "bi-grid-1x2", "bi-person-badge", "bi-people", "bi-calendar-event", "bi-heart", "bi-box-seam", "bi-percent", "bi-stars", "bi-chat-heart", "bi-bag", "bi-file-earmark-text" };
+    string[] texts = { "Dashboard", "Providers", "Users", "Bookings", "Adoption requests", "Orders", "Commissions", "AI reports", "Reviews", "Products", "Blog" };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | mypet admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/assets/css/tokens.css" />
+    <link rel="stylesheet" href="~/assets/css/base.css" />
+    <link rel="stylesheet" href="~/assets/css/admin.css" />
+    <link rel="stylesheet" href="~/assets/css/admin/dashboard.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-shell">
+        <aside class="admin-side">
+            <a class="mp-brand" asp-controller="AdminDashboard" asp-action="Index"><span class="mp-logo"><partial name="_PawIcon" /></span><span class="mp-word">mypet<small>admin</small></span></a>
+            <nav class="admin-nav">
+                @for (int i = 0; i < controllers.Length; i++)
+                {
+                    <a asp-controller="@controllers[i]" asp-action="Index" class="@(nav == texts[i] ? "active" : "")"><i class="bi @icons[i]"></i>@texts[i]</a>
+                }
+            </nav>
+            <div class="admin-foot">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="adm-av">AD</span>
+                    <div><div class="small">mypet admin</div><div class="text-xs">@User.Identity?.Name</div></div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="logout border-0 bg-transparent p-0"><i class="bi bi-box-arrow-right"></i>Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" onclick="document.querySelector('.admin-side').classList.toggle('open')" aria-label="Menu"><i class="bi bi-list"></i></button>
+                <div class="fw-semibold">@ViewData["Title"]</div>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <a class="small text-nowrap" asp-controller="Home" asp-action="Index" target="_blank"><i class="bi bi-box-arrow-up-right me-1"></i>See the website</a>
+                    <span class="admin-vr"></span>
+                    <span class="adm-av light">AD</span>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                @if (TempData["Msg"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @TempData["Msg"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

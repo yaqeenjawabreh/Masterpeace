@@ -1,0 +1,62 @@
+/* Small additions for the MVC views. The mypet design itself is in wwwroot/assets/css
+   (tokens.css = all the colours, base.css, user.css), copied from the front-end. */
+
+/* Product page: the options are radio buttons (so the form can send them); the chosen one looks "active" */
+.btn-check:checked + .pd-choice {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-surface);
+}
+.btn-check:checked + .pd-choice small { color: var(--color-on-dark-72); }
+
+/* Shop: the category and pet-type filters are links */
+.filter-links a { display: block; padding: .3rem .6rem; border-radius: .5rem; color: var(--color-ink); text-decoration: none; }
+.filter-links a:hover { background: var(--color-surface-2, rgba(0, 0, 0, .04)); }
+.filter-links a.active { background: var(--color-ink); color: var(--color-surface); font-weight: 600; }
+
+/* Booking: the pets and the times are radio buttons (so the form can send them); the chosen one looks "active" */
+label.pet-choice, label.slot-btn, span.slot-btn { display: inline-block; text-align: center; }
+.btn-check:checked + .pet-choice {
+  background: var(--svc-soft);
+  border-color: var(--svc);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--svc) 22%, transparent);
+}
+.btn-check:checked + .pet-choice i { background: var(--svc); }
+.btn-check:checked + .slot-btn {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+span.slot-btn.taken { cursor: not-allowed; }
+
+/* Feedback: the stars are 5 radio buttons written 5..1 and shown right-to-left (row-reverse).
+   "~" = the labels AFTER the chosen input in the page = the stars BEFORE it on the screen, so they light up too. */
+.star-pick { flex-direction: row-reverse; justify-content: flex-end; }
+.star-pick .btn-check:checked ~ .star-btn,
+.star-pick .star-btn:hover,
+.star-pick .star-btn:hover ~ .star-btn {
+  color: var(--color-star);
+  background: var(--color-primary-soft);
+}
+
+/* Provider and admin pages: the status filter is links (a GET request), styled like the front-end's buttons */
+.seg a { padding: .45rem .95rem; border-radius: var(--radius-pill); font-size: .88rem; font-weight: var(--fw-semibold); color: var(--color-text); text-decoration: none; }
+.seg a:hover { background: var(--color-sky-50); color: var(--color-ink); }
+.seg a.active { background: var(--grad-admin-accent); color: var(--color-surface); box-shadow: var(--shadow-glow); }
+
+/* The assistant's page (/Assistant): the front-end's floating chat panel (.ai-* in user.css) as a card on its own page */
+.ai-page-wrap { max-width: 760px; }
+.ai-page {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.ai-page .ai-head h1 { color: var(--color-on-dark); }
+.ai-page .ai-log { height: min(60vh, 560px); }
+.ai-page .ai-msg { white-space: pre-line; }   /* the AI's new lines and "- " lists show as written */
+.ai-page .ai-suggest { margin: 0; }

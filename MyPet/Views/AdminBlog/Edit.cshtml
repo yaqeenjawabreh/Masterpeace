@@ -1,0 +1,28 @@
+@model ArticleViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Edit article";
+    ViewData["AdminNav"] = "Blog";
+    var article = ViewBag.Article as Article;
+}
+
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left"></i>Back to the blog</a>
+<h1 class="h3 mb-1">Edit article</h1>
+<div class="text-muted small mb-4">
+    @(article!.Status == "Published" ? "Published on " + article.PublishedAt?.ToString("MMM d, yyyy") + "." : "Draft: not on the blog yet.")
+    @if (article.Status == "Published")
+    {
+        <a asp-controller="Blog" asp-action="Details" asp-route-id="@article.Slug" target="_blank">See it on the blog</a>
+    }
+</div>
+
+<form asp-action="Edit" asp-route-id="@article.ArticleId" method="post" enctype="multipart/form-data" style="max-width:960px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+    <partial name="_ArticleFields" model="Model" />
+    <button class="btn btn-primary px-4" type="submit">Save changes</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

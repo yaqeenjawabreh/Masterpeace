@@ -1,0 +1,73 @@
+@model List<Booking>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Bookings";
+    ViewData["AdminNav"] = "Bookings";
+    var customers = ViewBag.Customers as List<UserProfile>;
+    string? status = ViewBag.Status;
+    string? type = ViewBag.Type;
+    string? q = ViewBag.Q;
+    string[] types = { "Clinic", "DayCare", "Trainer", "Walker" };
+    string[] typeNames = { "Clinic", "Day care", "Training", "Walking" };
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Bookings</h1>
+    <div class="text-muted small">Every booking on mypet. Cancel one for a provider who can't, from its page.</div>
+</div>
+
+<div class="admin-card">
+    <div class="toolbar">
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <div class="seg">
+                <a asp-action="Index" asp-route-status="@status" asp-route-q="@q" class="@(type == null ? "active" : "")">All</a>
+                @for (int i = 0; i < types.Length; i++)
+                {
+                    <a asp-action="Index" asp-route-type="@types[i]" asp-route-status="@status" asp-route-q="@q" class="@(type == types[i] ? "active" : "")">@typeNames[i]</a>
+                }
+            </div>
+            <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="type" value="@type" />
+                <select class="form-select form-select-sm" name="status" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Any status</option>
+                    <option selected="@(status == "Confirmed")">Confirmed</option>
+                    <option selected="@(status == "Completed")">Completed</option>
+                    <option selected="@(status == "Cancelled")">Cancelled</option>
+                </select>
+                <div class="tb-search"><i class="bi bi-search"></i><input class="form-control" type="search" name="q" value="@q" placeholder="Booking #, customer, pet or provider..."></div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-4 text-muted small">Nothing found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>#</th><th>Customer</th><th>Service</th><th>Provider</th><th>Date</th><th>Invoice</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        var c = customers!.FirstOrDefault(u => u.UserId == b.Pet.OwnerId);
+                        <tr>
+                            <td class="fw-semibold">#@b.BookingId</td>
+                            <td><div class="nm">@(c?.FullName ?? "Customer")</div><div class="sb">@b.Pet.Name (@b.Pet.PetType)</div></td>
+                            <td><div class="nm">@b.Provider.ServiceName</div><div class="sb">@b.VisitText</div></td>
+                            <td>@b.Provider.BusinessName</td>
+                            <td class="text-nowrap">@b.BookingDate.ToString("MMM d, yyyy") · @b.StartTime.ToString("h:mm tt")</td>
+                            <td class="text-nowrap">@b.TotalPrice.ToString("0.00") JD</td>
+                            <td>
+                                <span class="pill @(b.Status == "Confirmed" ? "pill-green" : b.Status == "Completed" ? "pill-gray" : "pill-red")">@b.Status</span>
+                                @if (b.CancelledBy != null) { <div class="sb">by @b.CancelledBy.ToLower()</div> }
+                            </td>
+                            <td class="text-end"><a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@b.BookingId">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

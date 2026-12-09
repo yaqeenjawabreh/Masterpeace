@@ -1,0 +1,289 @@
+@model ShelterPet
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Nav"] = "Adoption";
+    ViewData["BodyClass"] = "svc-adoption";
+    var week = ViewBag.Week as List<ProviderHour>;
+    AdoptionRequest? myRequest = ViewBag.MyRequest;
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+
+    string himHer = Model.Gender == "Male" ? "him" : "her";
+
+    // the vaccines that are missing or overdue
+    int due = Model.ShelterPetVaccinations.Count(v => v.GivenOn == null || v.NextDueOn <= today);
+
+    // "Good with": the 3 columns in a loop
+    string[] goodLabels = { "Children", "Dogs", "Cats" };
+    string[] goodIcons = { "bi-people", "bi-emoji-smile", "bi-heart" };
+    string[] goodValues = { Model.GoodWithKids, Model.GoodWithDogs, Model.GoodWithCats };
+
+    string[] days = { "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri" };
+}
+
+<div class="container py-4 pet-profile" style="max-width:1180px">
+    <nav class="ph-crumb mb-3" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Home</a><i class="bi bi-chevron-right"></i>
+        <a asp-action="Index">Adoption</a><i class="bi bi-chevron-right"></i><span>@Model.Name</span>
+    </nav>
+
+    <div class="row g-4 g-lg-5">
+        <!-- the photo -->
+        <div class="col-lg-6">
+            <div class="mp-card pp-photo-card" style="height:auto">
+                <div class="mp-card-img c-adoption pp-photo">
+                    <i class="bi @Model.Icon"></i>
+                    @if (Model.ImageId != null)
+                    {
+                        <img class="ph-img" src="@Url.Action("Show", "Images", new { id = Model.ImageId })" alt="@Model.Name at the shelter">
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- the main facts -->
+        <div class="col-lg-6">
+            @if (Model.Status == "Available")
+            {
+                <span class="pill pill-green dot">Available for adoption</span>
+            }
+            else if (Model.Status == "Pending")
+            {
+                <span class="pill pill-amber dot">On hold: a family has a visit booked</span>
+            }
+            else
+            {
+                <span class="pill pill-gray">Adopted</span>
+            }
+            <h1 class="h2 mt-2 mb-1">@Model.Name</h1>
+            <div class="text-muted">@Model.PetType · @(Model.Breed ?? "Mixed breed") · @Model.AgeText old · @Model.Gender</div>
+
+            <div class="d-flex flex-wrap gap-2 my-3">
+                @if (due == 0)
+                {
+                    <span class="pill pill-green"><i class="bi bi-shield-check me-1"></i>Fully vaccinated</span>
+                }
+                else
+                {
+                    <span class="pill pill-amber"><i class="bi bi-shield-exclamation me-1"></i>Vaccinated · @due due</span>
+                }
+                @if (Model.NeuteredOn != null)
+                {
+                    <span class="pill pill-green">@(Model.Gender == "Male" ? "Neutered" : "Spayed")</span>
+                }
+                @if (Model.MicrochipNo != null)
+                {
+                    <span class="pill pill-green">Microchipped</span>
+                }
+                @if (Model.GoodWithKids == "Yes")
+                {
+                    <span class="pill pill-blue">Great with kids</span>
+                }
+            </div>
+
+            <div class="pp-facts">
+                <div class="pp-fact"><i class="bi bi-calendar3"></i><div><span>Age</span><strong>@Model.AgeText</strong></div></div>
+                <div class="pp-fact"><i class="bi @(Model.Gender == "Male" ? "bi-gender-male" : "bi-gender-female")"></i><div><span>Gender</span><strong>@Model.Gender</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-rulers"></i><div><span>Size</span><strong>@(Model.Size ?? "-")</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-speedometer2"></i><div><span>Weight</span><strong>@(Model.WeightKg != null ? Model.WeightKg.Value.ToString("0.#") + " kg" : "-")</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-palette"></i><div><span>Coat</span><strong>@(Model.Coat ?? "-")</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-house-door"></i><div><span>At the shelter since</span><strong>@Model.AddedAt.ToString("MMM d, yyyy")</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-upc"></i><div><span>Pet ID</span><strong>#@Model.ShelterPetId</strong></div></div>
+                <div class="pp-fact"><i class="bi bi-gift"></i><div><span>Adoption fee</span><strong>Free</strong></div></div>
+            </div>
+
+            @if (due > 0)
+            {
+                <a class="small mt-3 p-3 rounded-3 d-flex gap-2 align-items-start text-decoration-none pp-notice-due" href="#health">
+                    <i class="bi bi-shield-exclamation fs-5"></i>
+                    <span><strong>Health:</strong> @due vaccine(s) due. The shelter gives them before @Model.Name goes home. <u>See the vaccination record</u></span>
+                </a>
+            }
+
+            @if (Model.Status != "Adopted")
+            {
+                <div class="d-grid gap-2 mt-3"><a class="btn btn-primary btn-lg" href="#request">I want to adopt @Model.Name</a></div>
+            }
+        </div>
+    </div>
+
+    <nav class="pp-jump mt-4" aria-label="On this page"><a href="#about">About</a><a href="#personality">Personality</a><a href="#health">Health &amp; vaccinations</a><a href="#process">How to adopt</a></nav>
+
+    <div class="row g-4 mt-0">
+        <div class="col-lg-8">
+            <section class="mp-card p-4 mb-4 pp-section" id="about">
+                <h2 class="h5 mb-3">About @Model.Name</h2>
+                <p class="mb-0">@(Model.About ?? "The shelter has not written about " + Model.Name + " yet.")</p>
+            </section>
+
+            <section class="mp-card p-4 mb-4 pp-section" id="personality">
+                <h2 class="h5 mb-3">Personality</h2>
+                @if (Model.EnergyLevel != null)
+                {
+                    <div class="pp-meters mb-4">
+                        <div class="pp-meter">
+                            <span>Energy</span>
+                            <span class="pp-dots" role="img" aria-label="@Model.EnergyLevel out of 5">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="@(i <= Model.EnergyLevel ? "on" : "")"></i>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                }
+
+                <div class="fw-semibold small text-dark mb-2">Good with</div>
+                <div class="pp-goods">
+                    @for (int i = 0; i < 3; i++)
+                    {
+                        // the colour and the icon of each answer: Yes / With care / No / Not tested
+                        string css = "is-unknown";
+                        string icon = "bi-question-circle-fill";
+                        string text = "Not tested yet";
+                        if (goodValues[i] == "Yes") { css = "is-yes"; icon = "bi-check-circle-fill"; text = "Yes"; }
+                        else if (goodValues[i] == "With care") { css = "is-some"; icon = "bi-exclamation-circle-fill"; text = "With care"; }
+                        else if (goodValues[i] == "No") { css = "is-no"; icon = "bi-x-circle-fill"; text = "No"; }
+
+                        <div class="pp-good @css">
+                            <i class="bi @goodIcons[i] pp-good-ic"></i>
+                            <div><b>@goodLabels[i]</b><span><i class="bi @icon me-1"></i>@text</span></div>
+                        </div>
+                    }
+                </div>
+                <div class="text-xs text-muted mt-2">Based on how @Model.Name behaves at the shelter.</div>
+            </section>
+
+            <section class="mp-card p-4 mb-4 pp-section" id="health">
+                <h2 class="h5 mb-3">Health &amp; vaccinations</h2>
+                <div class="pp-health">
+                    <div class="pp-hrow"><i class="bi bi-scissors"></i><span>@(Model.Gender == "Male" ? "Neutered" : "Spayed")</span><strong>@(Model.NeuteredOn != null ? "Yes, on " + Model.NeuteredOn.Value.ToString("MMM d, yyyy") : "Not yet")</strong></div>
+                    <div class="pp-hrow"><i class="bi bi-cpu"></i><span>Microchip</span><strong>@(Model.MicrochipNo ?? "None yet")</strong></div>
+                    <div class="pp-hrow"><i class="bi bi-heart-pulse"></i><span>Health notes</span><strong>@(Model.HealthNotes ?? "None")</strong></div>
+                </div>
+
+                <h3 class="h6 mt-4 mb-1">Vaccination record</h3>
+                <p class="small text-muted mb-3"><span class="pill pill-red me-1">Core · required</span> every @Model.PetType.ToLower() must have these before going home. <span class="pill pill-gray mx-1">Recommended</span> advised by the shelter's vet.</p>
+
+                @if (Model.ShelterPetVaccinations.Count == 0)
+                {
+                    <div class="small text-muted">No vaccines recorded yet.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle pp-vacc mb-0">
+                            <thead><tr><th>Vaccine</th><th>Type</th><th>Given</th><th>Next due</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var v in Model.ShelterPetVaccinations.OrderByDescending(x => x.Vaccine.IsCore))
+                                {
+                                    bool isDue = v.GivenOn == null || v.NextDueOn <= today;
+                                    <tr>
+                                        <td><div class="fw-semibold text-dark">@v.Vaccine.Name</div><div class="text-xs text-muted">@v.Vaccine.ProtectsAgainst</div></td>
+                                        <td>
+                                            @if (v.Vaccine.IsCore)
+                                            {
+                                                <span class="pill pill-red">Core · required</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="pill pill-gray">Recommended</span>
+                                            }
+                                        </td>
+                                        <td class="small">@(v.GivenOn != null ? v.GivenOn.Value.ToString("MMM d, yyyy") : "-")</td>
+                                        <td class="small">@(v.NextDueOn != null ? v.NextDueOn.Value.ToString("MMM d, yyyy") : "-")</td>
+                                        <td>
+                                            @if (isDue)
+                                            {
+                                                <span class="pill pill-amber"><i class="bi bi-clock me-1"></i>Due</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="pill pill-green"><i class="bi bi-check2 me-1"></i>Up to date</span>
+                                            }
+                                            @if (v.Note != null)
+                                            {
+                                                <div class="text-xs text-muted mt-1">@v.Note</div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+
+        <!-- the shelter and the steps -->
+        <div class="col-lg-4">
+            <div class="pp-side">
+                <div class="mp-card p-4 mb-3">
+                    <div class="fw-semibold mb-2"><i class="bi bi-house-heart text-primary me-1"></i>@Model.Shelter.BusinessName</div>
+                    <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>@Model.Shelter.Area.Name, @Model.Shelter.Area.Governorate.Name</div>
+                    <div class="small text-muted mb-2"><i class="bi bi-telephone me-1"></i>@Model.Shelter.Phone</div>
+                    @foreach (var d in days)
+                    {
+                        var h = week!.FirstOrDefault(x => x.DayCode == d);
+                        <div class="d-flex justify-content-between text-xs py-1">
+                            <span>@d</span>
+                            @if (h == null || !h.IsOpen)
+                            {
+                                <span class="text-muted">Closed</span>
+                            }
+                            else
+                            {
+                                <span>@h.OpenTime.ToString("h:mm tt") - @h.CloseTime.ToString("h:mm tt")</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="mp-card p-4 mb-3" id="process">
+                    <div class="fw-semibold mb-3">How adoption works</div>
+                    <ol class="pp-steps">
+                        <li><b>Send a request</b><span>Tell the shelter about your home. It is free.</span></li>
+                        <li><b>The shelter reviews it</b><span>Usually within 2 to 3 days. The answer appears on My adoptions.</span></li>
+                        <li><b>Meet @Model.Name</b><span>The shelter books a visit during its opening hours.</span></li>
+                        <li><b>Take @himHer home</b><span>With @(Model.Gender == "Male" ? "his" : "her") vaccination card and health record.</span></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- the adoption request: what shows depends on who is looking -->
+    <div class="mp-card p-4 mt-4" id="request" style="height:auto">
+        <h2 class="h6 mb-1">Adoption request</h2>
+
+        @if (Model.Status == "Adopted")
+        {
+            <div class="small text-muted">@Model.Name has already found a home. <a asp-action="Index">Meet the other pets</a></div>
+        }
+        else if (!User.Identity!.IsAuthenticated)
+        {
+            <div class="small text-muted mb-3">Log in as a pet owner to send a request to @Model.Shelter.BusinessName.</div>
+            <a class="btn btn-primary px-4" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", new { id = Model.ShelterPetId })">Log in to adopt</a>
+        }
+        else if (!User.IsInRole("Owner"))
+        {
+            <div class="small text-muted">Only pet owner accounts can send adoption requests.</div>
+        }
+        else if (myRequest != null && myRequest.Status != "Withdrawn")
+        {
+            <div class="small p-3 rounded-3 notice-success">
+                <i class="bi bi-check2-circle me-1"></i>You sent a request for @Model.Name on @myRequest.RequestedAt.ToString("MMM d, yyyy") (status: @myRequest.Status).
+                <a asp-controller="MyAdoptions" asp-action="Index">Follow it on My adoptions</a>
+            </div>
+        }
+        else
+        {
+            <div class="text-muted small mb-3">@Model.Shelter.BusinessName sees your name, e-mail and phone from your account, and contacts you to arrange a visit.</div>
+            <form asp-action="SendRequest" asp-route-id="@Model.ShelterPetId" method="post">
+                <label class="form-label" for="message">Why do you want to adopt @Model.Name?</label>
+                <!-- required + maxlength: the browser checks them first; the controller checks them again -->
+                <textarea class="form-control" id="message" name="message" rows="3" maxlength="500" required
+                          placeholder="Tell the shelter about your home, family and experience with pets..."></textarea>
+                <div class="text-end mt-3"><button class="btn btn-primary px-4" type="submit">Send adoption request</button></div>
+            </form>
+        }
+    </div>
+</div>

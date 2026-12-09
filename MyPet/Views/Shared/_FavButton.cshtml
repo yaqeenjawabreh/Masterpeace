@@ -1,0 +1,29 @@
+@model int
+@* The heart of a product (the model is the ProductId). Use it like this: <partial name="_FavButton" model="item.ProductId" />
+   ViewData["FavClass"] = "pd-fav" on the product page (a bigger button next to the title).
+   - a customer: a small POST form that saves / removes the product (WishlistController.Toggle)
+   - a visitor:  a link to Log in, that comes back to this page
+   - a provider or the admin: no heart (they don't shop) *@
+@{
+    var savedIds = ViewBag.SavedIds as List<int>;
+    bool isSaved = savedIds != null && savedIds.Contains(Model);
+    string here = Context.Request.Path + Context.Request.QueryString;     // this page, to come back to
+    string extraClass = ViewData["FavClass"]?.ToString() ?? "";
+}
+
+@if (User.IsInRole("Owner"))
+{
+    <form asp-controller="Wishlist" asp-action="Toggle" asp-route-id="@Model" method="post" class="d-inline">
+        <input type="hidden" name="returnUrl" value="@here" />
+        <button class="fav-btn @extraClass @(isSaved ? "is-on" : "")" type="submit"
+                aria-label="@(isSaved ? "Remove from saved products" : "Save this product")" title="@(isSaved ? "Saved" : "Save")">
+            <i class="bi @(isSaved ? "bi-heart-fill" : "bi-heart")"></i>
+        </button>
+    </form>
+}
+else if (User.Identity == null || !User.Identity.IsAuthenticated)
+{
+    <a class="fav-btn @extraClass" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@here" aria-label="Log in to save this product" title="Log in to save">
+        <i class="bi bi-heart"></i>
+    </a>
+}

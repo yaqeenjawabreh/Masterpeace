@@ -1,0 +1,95 @@
+@model ProductViewModel
+@* The product fields: the same in Create and Edit. *@
+@{
+    var categories = ViewBag.Categories as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>;
+    string[] petTypes = ViewBag.PetTypes;
+}
+
+<div class="admin-card mb-4">
+    <div class="ac-body">
+        <div class="fw-semibold mb-3">Product details</div>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" class="form-select">
+                    <option value="Active">Active (on the shop)</option>
+                    <option value="Inactive">Inactive (hidden)</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="CategoryId" class="form-label"></label>
+                <select asp-for="CategoryId" asp-items="categories" class="form-select">
+                    <option value="">Choose...</option>
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PetType" class="form-label"></label>
+                <select asp-for="PetType" class="form-select">
+                    <option value="">Choose...</option>
+                    @foreach (var t in petTypes) { <option value="@t">@t</option> }
+                </select>
+                <span asp-validation-for="PetType" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" class="form-control" step="0.01" min="0.1" />
+                <span asp-validation-for="Price" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Stock" class="form-label"></label>
+                <input asp-for="Stock" class="form-control" min="0" />
+                <span asp-validation-for="Stock" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="admin-card mb-4">
+    <div class="ac-body">
+        <div class="fw-semibold mb-3">Product page details</div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Brand" class="form-label"></label>
+                <input asp-for="Brand" class="form-control" />
+                <span asp-validation-for="Brand" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Sku" class="form-label"></label>
+                <input asp-for="Sku" class="form-control" placeholder="FD-CAT-001" />
+                <span asp-validation-for="Sku" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="OptionsText" class="form-label"></label>
+                <textarea asp-for="OptionsText" class="form-control font-monospace small" rows="5" placeholder="Size: 2 kg = 12&#10;Size: 4 kg = 22&#10;Flavour: Chicken"></textarea>
+                <div class="form-text">Name: Value. Add " = price" when that option has its own price.</div>
+                <span asp-validation-for="OptionsText" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SpecsText" class="form-label"></label>
+                <textarea asp-for="SpecsText" class="form-control font-monospace small" rows="5" placeholder="Made in: France&#10;Life stage: Adult cats"></textarea>
+                <div class="form-text">Label: Value.</div>
+                <span asp-validation-for="SpecsText" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                @{ ViewData["PhotoLabel"] = "Product photo"; }
+                <partial name="_PhotoField" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Highlights" class="form-label"></label>
+                <textarea asp-for="Highlights" class="form-control" rows="3" placeholder="Complete food for adult cats&#10;Supports healthy digestion"></textarea>
+                <span asp-validation-for="Highlights" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+</div>

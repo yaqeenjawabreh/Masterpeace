@@ -1,0 +1,69 @@
+@model AssistantViewModel
+@{
+    ViewData["Title"] = "mypet Assistant";
+    ViewData["HideAi"] = true;               // no "Ask mypet AI" button on the assistant itself
+    string[] suggestions = ViewBag.Suggestions;
+}
+
+<section class="py-4 py-lg-5">
+    <div class="container ai-page-wrap">
+        <div class="ai-page">
+            <header class="ai-head">
+                <span class="ai-avatar"><i class="bi bi-stars"></i></span>
+                <div class="flex-grow-1 lh-sm">
+                    <h1 class="h6 fw-semibold mb-0">mypet Assistant</h1>
+                    <div class="ai-mode @(ViewBag.Error != null ? "is-offline" : "is-online")"><span class="ai-dot"></span>AI · @ViewBag.AiModel (Ollama, on this computer)</div>
+                </div>
+            </header>
+
+            <!-- the chat: a welcome, then every question and answer -->
+            <div class="ai-log" id="aiLog">
+                <div class="ai-msg is-bot">Hi! I'm the mypet Assistant. Ask me about our services and prices, the shop, adoption or caring for your pet, in English or Arabic.</div>
+                @foreach (var line in Model.History)
+                {
+                    <div class="ai-msg @(line.Role == "assistant" ? "is-bot" : "is-user")" dir="auto">@line.Text</div>
+                }
+                <!-- shown by the form's onsubmit while the AI writes -->
+                <div class="ai-msg is-bot" id="aiTyping" hidden><span class="ai-typing"><i></i><i></i><i></i></span></div>
+            </div>
+
+            @if (Model.History.Count == 0)
+            {
+                <!-- suggested questions: the clicked button sends its value as the Question -->
+                <form class="ai-suggest" asp-action="Index" method="post" onsubmit="document.getElementById('aiTyping').hidden = false;">
+                    @foreach (var s in suggestions)
+                    {
+                        <button class="ai-chip" type="submit" name="Question" value="@s" dir="auto">@s</button>
+                    }
+                </form>
+            }
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-warning small m-3 mb-0">@ViewBag.Error</div>
+            }
+
+            <form class="ai-form" asp-action="Index" method="post" onsubmit="document.getElementById('aiTyping').hidden = false;">
+                <!-- the chat so far goes back with the question (it is not saved anywhere) -->
+                @for (int i = 0; i < Model.History.Count; i++)
+                {
+                    <input type="hidden" name="History[@i].Role" value="@Model.History[i].Role" />
+                    <input type="hidden" name="History[@i].Text" value="@Model.History[i].Text" />
+                }
+                <label class="visually-hidden" asp-for="Question">Your question</label>
+                <textarea asp-for="Question" rows="2" maxlength="1000" dir="auto" placeholder="Ask about services, prices, adoption or pet care…"></textarea>
+                <button class="ai-send" type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
+            </form>
+            <span asp-validation-for="Question" class="text-danger small px-3 d-block"></span>
+            <div class="ai-note">AI answers can be wrong. For your pet's health, always ask a vet.</div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // show the newest message: scroll the chat to the bottom
+        var aiLog = document.getElementById('aiLog');
+        aiLog.scrollTop = aiLog.scrollHeight;
+    </script>
+}
